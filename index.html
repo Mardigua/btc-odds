@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BTC Up/Down live odds</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e7ecec);--mute:light-dark(#5b6168,#9aa6a8);--rule:light-dark(#dde1e4,#25333a);--teal:light-dark(#0b5d63,#4fb7bd);--card:light-dark(#f4f7f7,#13201f);--bad:light-dark(#a1361f,#f08a70)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0 0 8px}
+h1{font-size:clamp(30px,5vw,44px)}h2{font-size:26px;margin-top:8px}
+.sub{color:var(--mute);margin:0 0 20px;max-width:62ch}
+.grid{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.grid{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.fact{border-top:1px solid var(--rule);padding-top:8px;font-size:13px;color:var(--mute)}
+.fact b{display:block;font-size:24px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{font-size:12px;font-weight:600}.tag.live{color:var(--teal)}.tag.man{color:var(--bad)}
+input{font:16px Inter,sans-serif;padding:8px 10px;min-height:44px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);width:100%;margin-top:4px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--teal);background:var(--bg);color:var(--teal);cursor:pointer}
+button.main{background:var(--teal);color:var(--bg)}
+.res{background:var(--card);border-radius:12px;padding:20px}
+.big{font:clamp(48px,11vw,84px)/1 "Libre Caslon Text",Georgia,serif;white-space:nowrap}
+.big small{font:600 16px Inter,sans-serif;color:var(--mute);margin-left:6px}
+.bar{position:relative;height:46px;border-radius:8px;background:var(--rule);margin:18px 0 6px;overflow:hidden}
+.bar .fair{position:absolute;inset:0 auto 0 0;background:var(--teal);transition:width .3s}
+.bar .mkt{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--ink)}
+.legend{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);flex-wrap:wrap;gap:4px}
+.verdict{margin-top:16px;padding:14px;border-radius:8px;border:1px solid var(--rule);font-weight:600}
+.verdict.go{border-color:var(--teal);color:var(--teal)}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.sides div{border-top:1px solid var(--rule);padding-top:8px;font-size:14px}
+.sides b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.neg{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;border-bottom:1px solid var(--rule);text-align:left}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stats{display:flex;flex-wrap:wrap;gap:12px 28px;margin:12px 0}
+.stats div{font-size:13px;color:var(--mute)}.stats b{display:block;font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600;min-height:44px;display:flex;align-items:center}
+.note{font-size:13px;color:var(--mute)}
+.term{all:unset;cursor:pointer;color:var(--teal);text-decoration:underline dotted;text-underline-offset:3px;font-weight:600}
+.term:focus-visible{outline:3px solid var(--teal)}
+.hot{color:var(--teal);font-weight:600}
+#gl details{border-bottom:1px solid var(--rule);margin:0}#gl summary{min-height:44px}#gl p{margin:0 0 12px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{border:0;padding:2px 0;text-align:left}}
+@media(prefers-reduced-motion:reduce){.bar .fair{transition:none}}
+</style></head><body>
+<div class="band">
+<h1>Is this Up/Down price fair?</h1>
+<p class="sub">Live BTC 15-minute round. Prices come from Coinbase and Polymarket every few seconds. Most of the time the honest answer is skip.</p>
+<div class="grid">
+<div>
+  <div class="facts">
+    <div class="fact">BTC now <span class="tag" id="t_px"></span><b id="px">–</b></div>
+    <div class="fact">Price to beat <span class="tag" id="t_tg"></span><b id="tg">–</b></div>
+    <div class="fact">Time left<b id="mn">–</b></div>
+    <div class="fact">Up price <span class="tag" id="t_up"></span><b id="up">–</b></div>
+    <div class="fact">15-min move (last hour)<b id="vl">–</b></div>
+    <div class="fact">Round<b id="rd" style="font-size:16px">–</b></div>
+  </div>
+  <details id="ovr"><summary>Use the numbers from my app instead</summary>
+    <p class="note">Leave blank to use live data. Your app (Polymarket US) can differ from these feeds by a few dollars or cents. Cleared when a new round starts.</p>
+    <div class="facts">
+      <label class="fact">Price to beat ($)<input id="o_tg" inputmode="decimal"></label>
+      <label class="fact">Up price (¢)<input id="o_up" inputmode="decimal"></label>
+    </div>
+  </details>
+  <p class="note" id="err" role="status"></p>
+</div>
+<div class="res" aria-live="polite">
+  <div class="note">Fair chance Up wins</div>
+  <div class="big" id="fair">–</div>
+  <div class="bar"><div class="fair" id="bf"></div><div class="mkt" id="bm"></div></div>
+  <div class="legend"><span>Teal bar: fair chance of Up</span><span>Black line: Up price</span></div>
+  <div class="sides">
+    <div>Buy Up: edge per $1 share<b id="eu">–</b></div>
+    <div>Buy Down: edge per $1 share<b id="ed">–</b></div>
+  </div>
+  <div class="verdict" id="vd">Loading live prices…</div>
+  <div class="chips" style="margin-top:14px"><button type="button" class="main" id="logUp">Log an Up bet</button><button type="button" class="main" id="logDn">Log a Down bet</button></div>
+</div>
+</div>
+</div>
+
+<div class="band">
+<h2>Chart read</h2>
+<p class="sub">What the last few hours of the BTC chart look like, using the standard chart-reading terms. Tap any underlined term to see what it means. Each line shows how often that signal was right over the next 15 minutes in 66,563 past rounds. A coin flip is 50%.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Signal</th><th>Right now</th><th class="n">Past hit rate, next 15 min</th></tr></thead><tbody id="cr"><tr><td colspan="3" class="note">Loading chart…</td></tr></tbody></table></div>
+<div class="verdict" id="def" hidden></div>
+<div class="verdict" id="trendEnd">–</div>
+<p class="note">The honest summary: on a 15-minute clock, BTC trends and breakouts more often <b>reverse a little</b> than keep going. Stretched moves (RSI over 70 or under 30, outside the Bollinger bands) snap back about 56% of the time. But in real July 2026 Polymarket rounds, the opening price already charged 51 to 56¢ for that snap-back, so after fees there was no reliable profit. Use these as context, not as a reason to bet.</p>
+</div>
+
+<div class="band">
+<h2>Your bet log</h2>
+<p class="sub">Log every cent bet, then mark it won or lost. "Expected" is what the fair math said you should make. If your real profit keeps beating it over 50+ bets, you may have real skill. If not, it was luck. Saved on this phone only.</p>
+<div class="stats" id="st"></div>
+<div class="scroll"><table><thead><tr><th>Time</th><th>Side</th><th class="n">Paid</th><th class="n">Fair</th><th>Result</th></tr></thead><tbody id="lg"></tbody></table></div>
+<div class="chips" style="margin-top:12px"><button type="button" id="cp">Copy log</button><button type="button" id="clr">Clear log</button></div>
+<p class="note" id="msg"></p>
+</div>
+
+<div class="band">
+<h2>Glossary</h2>
+<p class="sub">Every term on this page, in plain words. Chart terms follow Wealthsimple's technical analysis guide.</p>
+<div id="gl"></div>
+</div>
+
+<div class="band">
+<h2>What the backtest found</h2>
+<p class="sub">Tested on 66,571 past 15-minute rounds (Jan 2025 to Dec 2026, Bitstamp 1-minute prices) and on 679 real Polymarket rounds with their actual prices (July 2026).</p>
+<div class="scroll"><table>
+<thead><tr><th>Finding</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Momentum, moving averages and volatility on top of the plain math</td><td>Almost no help: improved accuracy by 0.2%</td></tr>
+<tr><td>Who predicted rounds better, the market price or the math?</td><td>The market, at every minute of the round</td></tr>
+<tr><td>Betting whenever the math beat the price by 3 to 8¢</td><td>Lost 1 to 3% per $ after fees</td></tr>
+<tr><td>Betting only when the gap was over 12¢</td><td>+9 to +10% per $ on ~260 bets, but could be luck (range −5% to +25%)</td></tr>
+</tbody></table></div>
+<details><summary>Limits of this tool</summary>
+<p class="note">BTC price and volatility come from Coinbase. The Up price is the cheapest ask on Polymarket's main order book, and the price to beat comes from Polymarket when it publishes one, otherwise from Coinbase at the round's start (marked "approx"). Polymarket settles on a Chainlink 60-second average, which can differ by a few dollars. Fees are estimated at 7% × price × (1 − price) per share. The 12¢ rule is a hypothesis to test with cents, not a proven edge. Nothing here is financial advice.</p>
+</details>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const CB='https://api.exchange.coinbase.com/products/BTC-USD',GAMMA='https://gamma-api.polymarket.com',CLOB='https://clob.polymarket.com';
+const erf=x=>{const s=Math.sign(x);x=Math.abs(x);const t=1/(1+0.3275911*x);return s*(1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x))};
+const Phi=x=>0.5*(1+erf(x/Math.SQRT2));
+const fee=p=>0.07*p*(1-p);
+const cents=x=>(x>=0?'+':'−')+Math.abs(x*100).toFixed(1)+'¢';
+const usd=x=>'$'+x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const num=v=>{const n=parseFloat((v||'').replace(/[$,¢\s]/g,''));return isFinite(n)?n:null};
+const getJ=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()};
+const L={px:null,tg:null,tgApprox:false,up:null,sig:null,start:0,tokens:null};
+const errs={};
+const setErr=(k,m)=>{if(m)errs[k]=m;else delete errs[k];$('err').textContent=Object.values(errs).join(' ')};
+
+async function price(){try{L.px=+(await getJ(CB+'/ticker')).price;setErr('px')}catch(e){setErr('px','Coinbase price not loading.')}}
+async function candles(){ // rows: [time, low, high, open, close, volume], newest first
+  try{const c=await getJ(CB+'/candles?granularity=60');
+    const closes=c.slice(0,61).map(r=>r[4]).reverse(),lr=closes.slice(1).map((v,i)=>Math.log(v/closes[i]));
+    const m=lr.reduce((a,b)=>a+b,0)/lr.length;L.sig=Math.sqrt(lr.reduce((a,b)=>a+(b-m)**2,0)/(lr.length-1));
+    if(!L.tg||L.tgApprox){const row=c.find(r=>r[0]===L.start);if(row){L.tg=row[3];L.tgApprox=true}}
+    L.c=c.slice().reverse();chart();setErr('cd')}catch(e){setErr('cd','Coinbase history not loading, so volatility is unknown.')}}
+async function round(){
+  const ns=Math.floor(Date.now()/9e5)*900;if(ns!==L.start){$('o_tg').value='';$('o_up').value=''}
+  L.start=ns;L.tg=null;L.tgApprox=false;L.up=null;L.tokens=null;
+  $('rd').textContent=new Date(L.start*1e3).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+' round';
+  try{const ev=(await getJ(GAMMA+'/events?slug=btc-updown-15m-'+L.start))[0];if(!ev)throw new Error('none');
+    const mk=ev.markets[0],ids=JSON.parse(mk.clobTokenIds),outs=JSON.parse(mk.outcomes);
+    L.tokens={up:ids[outs.indexOf('Up')],down:ids[outs.indexOf('Down')]};
+    const ptb=+((ev.eventMetadata||{}).priceToBeat||(mk.eventMetadata||{}).priceToBeat);
+    if(ptb>0){L.tg=ptb;L.tgApprox=false}
+    setErr('ev')}catch(e){setErr('ev','Polymarket round not found, so type the Up price under "Use the numbers from my app".')}
+  await candles();
+}
+async function book(){if(!L.tokens)return;
+  try{const b=await getJ(CLOB+'/book?token_id='+L.tokens.up);const asks=(b.asks||[]).map(a=>+a.price).filter(p=>p>0&&p<1);
+    L.up=asks.length?Math.min(...asks):null;setErr('bk',L.up?null:'Polymarket has no Up sellers right now.')}catch(e){setErr('bk','Polymarket prices not loading.')}}
+
+// Glossary: chart terms paraphrased from Wealthsimple's TA guide, plus this page's own terms.
+const G={
+ 'uptrend':['Uptrend','Prices generally rising, making higher highs and higher lows. Here: each of the last three 20-minute windows had a higher high and a higher low than the one before.'],
+ 'downtrend':['Downtrend','Prices generally falling, making lower highs and lower lows. Here: each of the last three 20-minute windows had a lower high and a lower low than the one before.'],
+ 'sideways':['Ranging market (sideways)','Price moving flat inside a band with no clear direction. Here: neither the uptrend nor the downtrend test passes.'],
+ 'trendline':['Trendline','A line drawn through the important highs or lows to show the direction. This page uses the highs and lows of 20-minute windows instead of drawing lines.'],
+ 'support':['Support','A floor: a price where buyers have stepped in before and price struggled to fall below. Here: the lowest price of the 2 hours before the last 15 minutes.'],
+ 'resistance':['Resistance','A ceiling: a price where sellers have stepped in before and price struggled to rise above. Here: the highest price of the 2 hours before the last 15 minutes.'],
+ 'breakout':['Breakout','Price pushing clearly above resistance, often read as the start of a new uptrend. On 15-minute BTC rounds, breakouts reversed more often than they continued.'],
+ 'breakdown':['Breakdown','Price pushing clearly below support, often read as the start of a new downtrend. On 15-minute BTC rounds, breakdowns also tended to bounce back.'],
+ 'pullback':['Pullback','A short move against the trend, like a dip inside an uptrend, before the trend carries on.'],
+ 'reversal':['Reversal','A real change of direction, like an uptrend turning into a downtrend. The "when will it stop" line estimates this from past trend lengths.'],
+ 'ma':['Moving average (MA)','The average price over the last few periods, which smooths out noise. Here: the 9 and 21 bar averages of 5-minute closes.'],
+ 'golden':['Golden cross','A short moving average crossing above a long one, often read as bullish. Here: 5-minute MA9 crossing above MA21 in the last 15 minutes.'],
+ 'death':['Death cross','A short moving average crossing below a long one, often read as bearish.'],
+ 'rsi':['RSI (relative strength index)','A 0 to 100 momentum score. Over 70 is called overbought (rose fast, may cool off); under 30 is oversold (fell fast, may bounce). Here: 14 bars of 5-minute closes.'],
+ 'bollinger':['Bollinger bands','Bands 2 standard deviations above and below a 20-bar average. They widen when price is jumpy. Price outside the bands is stretched and often snaps back.'],
+ 'macd':['MACD','Momentum from the gap between a 12 and 26 bar average, compared to its own 9 bar average (the histogram). Positive means upward momentum is growing.'],
+ 'divergence':['Divergence','Price and a momentum indicator moving opposite ways, like a new price high with a lower RSI. Often read as a weakening trend.'],
+ 'volatility':['Volatility','How much price swings. The "15-min move" box shows a typical 15-minute move from the last hour.'],
+ 'atr':['Average true range (ATR)','A volatility measure: the typical size of a bar\'s range. This page uses the standard deviation of 1-minute moves instead, which plays the same role.'],
+ 'fair':['Fair chance','The chance Up wins if BTC moves randomly from here: distance to the price to beat, divided by how much BTC usually moves in the time left.'],
+ 'edge':['Edge','Fair chance minus the price you pay minus the fee. Positive means the math thinks the bet is cheap. The backtest only liked gaps over 12¢.'],
+ 'ptb':['Price to beat','BTC\'s price when the round started. Up wins if BTC ends the round above it.'],
+ 'ask':['Ask (Up price)','The cheapest price someone is selling an Up share for right now. A share pays $1 if Up wins.'],
+ 'fee':['Fee','Polymarket\'s trading fee, estimated here as 7% × price × (1 − price) per share. It is largest near 50¢.'],
+ 'hit':['Hit rate','How often a signal was right in the past. 50% is a coin flip; the range in brackets is how sure we are given the sample size.'],
+ 'backtest':['Backtesting','Testing an idea on past data before risking money on it.']};
+const T=(k,txt)=>`<button type="button" class="term" data-k="${k}">${txt||G[k][0]}</button>`;
+$('gl').innerHTML=Object.entries(G).map(([k,[n,d]])=>`<details id="g-${k}"><summary>${n}</summary><p>${d}</p></details>`).join('');
+document.addEventListener('click',e=>{const b=e.target.closest('.term');if(!b)return;const [n,d]=G[b.dataset.k];const box=$('def');box.hidden=false;box.textContent=n+': '+d});
+
+// Past next-15-min hit rates from trends.py (66,563 rounds, Jan 2025 - Dec 2026)
+const HIT={up:[47.2,'Up'],down:[46.7,'Down'],side:[49.4,'Up'],bo:[44.1,'Up'],bd:[45.0,'Down'],ns:[52.9,'Up'],nr:[53.9,'Down'],gc:[49.3,'Up'],dc:[49.3,'Down'],ob:[56.3,'Down'],os:[54.2,'Up'],bbh:[56.3,'Down'],bbl:[56.1,'Up'],mp:[48.3,'Up'],mn:[48.9,'Down']};
+const AGE=[[10,28,8],[30,34,9],[60,38,10],[120,37,10],[1e9,66,26]]; // [lasted under N min, % still on in 15 min, median more min]
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length,sd=a=>{const m=mean(a);return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/(a.length-1))};
+const emaA=(a,n)=>{const k=2/(n+1);let e=a[0];return a.map(v=>e=v*k+e*(1-k))};
+function stateAt(c,i){ // trend state at candle i using three 20-minute windows (oldest first array)
+  if(i<59)return null;const w=j=>{const s=c.slice(i-19-j,i+1-j);return[Math.max(...s.map(r=>r[2])),Math.min(...s.map(r=>r[1]))]};
+  const [hC,lC]=w(0),[hB,lB]=w(20),[hA,lA]=w(40);
+  return hC>hB&&hB>hA&&lC>lB&&lB>lA?1:hC<hB&&hB<hA&&lC<lB&&lB<lA?-1:0}
+function chart(){const c=L.c;if(!c||c.length<200)return;
+  const i=c.length-1,px=L.px||c[i][4],st=stateAt(c,i);let age=0;while(i-age>=59&&stateAt(c,i-age)===st)age++;
+  const lv=c.slice(i-134,i-14),res=Math.max(...lv.map(r=>r[2])),sup=Math.min(...lv.map(r=>r[1]));
+  const c5=c.filter(r=>(r[0]/60)%5===4).map(r=>r[4]); // closes of 5-minute bars
+  let g=0,l=0;for(let j=1;j<c5.length;j++){const d=c5[j]-c5[j-1];g=g*13/14+Math.max(d,0)/14;l=l*13/14+Math.max(-d,0)/14}
+  const rsi=100-100/(1+g/l);
+  const e12=emaA(c5,12),e26=emaA(c5,26),mc=e12.map((v,j)=>v-e26[j]),sig=emaA(mc,9),hist=mc.at(-1)-sig.at(-1);
+  const b20=c5.slice(-20),bm=mean(b20),bs=sd(b20);
+  const ma=(n,o=0)=>mean(c5.slice(c5.length-n-o,c5.length-o));
+  const gc=ma(9)>ma(21)&&ma(9,3)<=ma(21,3),dc=ma(9)<ma(21)&&ma(9,3)>=ma(21,3);
+  const row=(k,label,now,on)=>{const [h,s]=HIT[k];return`<tr${on?' class="hot"':''}><td>${label}</td><td>${now}</td><td class="n">${on?`past: went ${s} ${h.toFixed(0)}% of the time`:'–'}</td></tr>`};
+  const f=x=>'$'+Math.round(x).toLocaleString('en-US');
+  $('cr').innerHTML=[
+   row(st===1?'up':st===-1?'down':'side','Trend: '+T('uptrend','up')+' / '+T('downtrend','down')+' / '+T('sideways','sideways'),(st===1?'Uptrend':st===-1?'Downtrend':'Sideways')+` for ${age} min`,true),
+   row('nr',T('resistance'),`${f(res)} (${((res-px)/px*100).toFixed(2)}% away)`,px<res&&(res-px)/px<0.001),
+   row('ns',T('support'),`${f(sup)} (${((px-sup)/px*100).toFixed(2)}% away)`,px>sup&&(px-sup)/px<0.001),
+   row(px>res?'bo':'bd',T('breakout')+' / '+T('breakdown'),px>res?'Breakout now':px<sup?'Breakdown now':'Neither',px>res||px<sup),
+   row(rsi>70?'ob':'os',T('rsi'),rsi.toFixed(0)+(rsi>70?' overbought':rsi<30?' oversold':''),rsi>70||rsi<30),
+   row(px>bm+2*bs?'bbh':'bbl',T('bollinger'),px>bm+2*bs?'Above upper band':px<bm-2*bs?'Below lower band':'Inside bands',px>bm+2*bs||px<bm-2*bs),
+   row(gc?'gc':'dc',T('golden')+' / '+T('death'),gc?'Golden cross':dc?'Death cross':'No recent cross',gc||dc),
+   row(hist>0?'mp':'mn',T('macd'),hist>0?'Positive':'Negative',true)].join('');
+  const e=$('trendEnd');
+  if(st===0)e.innerHTML=`No trend right now (${T('sideways')}). Past trends on this definition lasted a median of 9 minutes, and 90% were over within 30.`;
+  else{const [,on,more]=AGE.find(a=>age<a[0]);e.innerHTML=`When will it stop? This ${st>0?'uptrend':'downtrend'} has lasted ${age} min. In the past, trends this old were still going 15 minutes later ${on}% of the time, with a median of ${more} more minutes. That is a rough average, not a prediction for this one. Watch for a ${T('reversal')}.`}
+}
+
+let cur=null;
+function show(id,v,tag,txt){$(id).textContent=v;$('t_'+id).textContent=txt;$('t_'+id).className='tag '+tag}
+function calc(){
+  const S=L.px,oT=num($('o_tg').value),oU=num($('o_up').value);
+  const K=oT??L.tg,u=oU!=null?oU/100:L.up,m=Math.max(0,(L.start+900-Date.now()/1e3)/60);
+  show('px',S?usd(S):'–','live',S?'live':'');
+  show('tg',K?usd(K):'–',oT!=null?'man':'live',oT!=null?'yours':K?(L.tgApprox?'approx':'live'):'');
+  show('up',u?Math.round(u*100)+'¢':'–',oU!=null?'man':'live',oU!=null?'yours':u?'live':'');
+  $('mn').textContent=Math.floor(m)+':'+String(Math.floor(m%1*60)).padStart(2,'0');
+  $('vl').textContent=L.sig&&S?(L.sig*Math.sqrt(15)*100).toFixed(2)+'% ($'+Math.round(S*L.sig*Math.sqrt(15))+')':'–';
+  if(!(S&&K&&u>0&&u<1&&L.sig)){$('fair').textContent='–';cur=null;$('vd').className='verdict';$('vd').textContent='Waiting for live data…';return}
+  const p=m<=0?(S>K?1:0):Phi(Math.log(S/K)/(L.sig*Math.sqrt(m)));
+  const eu=p-u-fee(u),ed=(1-p)-(1-u)-fee(1-u);
+  cur={p,u};
+  $('fair').innerHTML=(p*100).toFixed(0)+'%<small>Up</small>';
+  $('bf').style.width=(p*100)+'%';$('bm').style.left='calc('+(u*100)+'% - 1px)';
+  $('eu').textContent=cents(eu);$('eu').className=eu<0?'neg':'';
+  $('ed').textContent=cents(ed);$('ed').className=ed<0?'neg':'';
+  const best=Math.max(eu,ed),side=eu>ed?'Up':'Down',v=$('vd');
+  if(m<1){v.className='verdict';v.textContent='Under a minute left: prices move too fast to trust. Skip.'}
+  else if(best>=0.12){v.className='verdict go';v.textContent=`Big gap: ${side} looks underpriced by ${(best*100).toFixed(0)}¢. This is the only zone the backtest liked, and it may still be luck. Check your app's price matches, bet cents only, and log it.`}
+  else if(best>0){v.className='verdict';v.textContent=`Small gap (${(best*100).toFixed(0)}¢ on ${side}). In the backtest, gaps this size lost money after fees. Skip.`}
+  else{v.className='verdict';v.textContent='No edge: the price is at or better than fair for the market. Skip.'}
+}
+$('ovr').addEventListener('input',calc);
+
+let log=[];
+try{log=JSON.parse(localStorage.getItem('btclog')||'[]')}catch(e){}
+const save=()=>{try{localStorage.setItem('btclog',JSON.stringify(log))}catch(e){$('msg').textContent='This browser cannot save. Use Copy log to keep your bets.'}};
+function add(up){if(!cur){$('msg').textContent='Wait for live data first.';return}
+  log.unshift({t:Date.now(),side:up?'Up':'Down',price:up?cur.u:1-cur.u,fair:up?cur.p:1-cur.p,res:null});save();draw();$('msg').textContent='Logged. Mark it won or lost when the round ends.'}
+$('logUp').addEventListener('click',()=>add(true));
+$('logDn').addEventListener('click',()=>add(false));
+function draw(){
+  $('lg').innerHTML=log.map((b,i)=>`<tr><td>${new Date(b.t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</td><td>${b.side}</td><td class="n">${(b.price*100).toFixed(0)}¢</td><td class="n">${(b.fair*100).toFixed(0)}%</td><td>${b.res===null?`<button type="button" data-i="${i}" data-r="1">Won</button> <button type="button" data-i="${i}" data-r="0">Lost</button>`:(b.res?'Won':'Lost')}</td></tr>`).join('')||'<tr><td colspan="5" class="note">No bets yet.</td></tr>';
+  const done=log.filter(b=>b.res!==null),n=done.length;
+  const real=done.reduce((s,b)=>s+(b.res?1:0)-b.price-fee(b.price),0);
+  const exp=done.reduce((s,b)=>s+b.fair-b.price-fee(b.price),0);
+  const spent=done.reduce((s,b)=>s+b.price+fee(b.price),0);
+  $('st').innerHTML=[['Settled bets',n],['Won',n?Math.round(100*done.filter(b=>b.res).length/n)+'%':'–'],['Real profit per share',n?cents(real):'–'],['Expected by math',n?cents(exp):'–'],['Return per $',spent?((real/spent*100).toFixed(1)+'%'):'–']].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('');
+}
+$('lg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;log[+b.dataset.i].res=b.dataset.r==='1';save();draw()});
+$('cp').addEventListener('click',async()=>{const txt='time,side,price,fair,result\n'+log.map(b=>[new Date(b.t).toISOString(),b.side,b.price.toFixed(2),b.fair.toFixed(3),b.res===null?'':b.res?'won':'lost'].join(',')).join('\n');try{await navigator.clipboard.writeText(txt);$('msg').textContent='Copied. Paste it to Claude any time for a review.'}catch(e){$('msg').textContent='Copy was blocked here.'}});
+let armed=false;
+$('clr').addEventListener('click',()=>{if(!armed){armed=true;$('clr').textContent='Tap again to clear';setTimeout(()=>{armed=false;$('clr').textContent='Clear log'},3000);return}log=[];save();draw();armed=false;$('clr').textContent='Clear log'});
+
+let tick=0;
+async function loop(){
+  if(Math.floor(Date.now()/9e5)*900!==L.start)await round();
+  else if(!L.tokens&&tick%6===0)await round(); // retry a missing round every ~30s
+  await Promise.all([price(),book(),tick%12===0?candles():null]);tick++;calc();
+}
+draw();loop();setInterval(loop,5000);setInterval(calc,1000);
+}
+</script>
+</body></html>
