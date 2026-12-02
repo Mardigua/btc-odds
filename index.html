@@ -53,7 +53,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 </style></head><body>
 <div class="band">
 <h1>Is this Up/Down price fair?</h1>
-<p class="sub">Live BTC 15-minute round. BTC price updates every second from Coinbase; Polymarket prices every 5 seconds. Most of the time the honest answer is skip.</p>
+<p class="sub">Live BTC 15-minute round. BTC price updates every second from Chainlink, the feed Polymarket settles on (Coinbase as backup and for the chart); Polymarket prices every 5 seconds. Most of the time the honest answer is skip.</p>
 <div class="grid">
 <div>
   <div class="note" id="tip" hidden></div>
@@ -82,7 +82,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
     </div>
   </details>
   <p class="note" id="err" role="status"></p>
-  <p class="note">Page version 7 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 8 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -135,11 +135,11 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 <tr><td>Betting only when the gap was over 12¢</td><td>+9 to +10% per $ on ~260 bets, but could be luck (range −5% to +25%)</td></tr>
 </tbody></table></div>
 <details><summary>Limits of this tool</summary>
-<p class="note">BTC price and volatility come from Coinbase. The Up price is the cheapest ask on Polymarket's main order book, and the price to beat comes from Polymarket when it publishes one, otherwise from Coinbase at the round's start (marked "approx"). Polymarket settles on a Chainlink 60-second average, which can differ by a few dollars. Fees are estimated at 7% × price × (1 − price) per share. The 12¢ rule is a hypothesis to test with cents, not a proven edge. Nothing here is financial advice.</p>
+<p class="note">BTC price comes from Chainlink BTC/USD via Polymarket's live feed (Coinbase as backup); the chart and volatility use Coinbase, which can sit $10 to $40 away from Chainlink. The Up price is the cheapest ask on Polymarket's main order book, and the price to beat comes from Polymarket when it publishes one, otherwise from Coinbase at the round's start (marked "approx"). Polymarket settles on a Chainlink 60-second average, which can differ by a few dollars. Fees are estimated at 7% × price × (1 − price) per share. The 12¢ rule is a hypothesis to test with cents, not a proven edge. Nothing here is financial advice.</p>
 </details>
 </div>
 
-<script src="lwc-4.2.0.js?v=7"></script>
+<script src="lwc-4.2.0.js?v=8"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -151,7 +151,7 @@ const cents=x=>(x>=0?'+':'−')+Math.abs(x*100).toFixed(1)+'¢';
 const usd=x=>'$'+x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const num=v=>{const n=parseFloat((v||'').replace(/[$,¢\s]/g,''));return isFinite(n)?n:null};
 const getJ=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()};
-const L={px:null,tg:null,tgApprox:false,up:null,sig:null,start:0,tokens:null};
+const L={px:null,cl:null,clHist:[],tgPM:null,tgAPI:null,cbOpen:null,up:null,sig:null,start:0,tokens:null};
 const errs={};
 const setErr=(k,m)=>{if(m)errs[k]=m;else delete errs[k];$('err').textContent=Object.values(errs).join(' ')};
 
@@ -162,22 +162,37 @@ function ws(){ // Coinbase live ticker; polling below covers us if it drops
   w.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='ticker'&&+m.price>0){L.px=+m.price;L.wsAt=Date.now();setErr('px')}};
   w.onclose=()=>setTimeout(ws,3000)}
 ws();
+function wsCL(){let w;try{w=new WebSocket('wss://ws-live-data.polymarket.com')}catch(e){return}
+  let ping;w.onopen=()=>{w.send(JSON.stringify({action:'subscribe',subscriptions:[{topic:'crypto_prices_chainlink',type:'*',filters:JSON.stringify({symbol:'btc/usd'})}]}));ping=setInterval(()=>w.readyState===1&&w.send('PING'),5000)};
+  w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}const pl=m&&m.payload;if(!pl)return;
+    const pts=Array.isArray(pl.data)?pl.data:[pl];
+    for(const q of pts){const v=+q.value,t=+q.timestamp;if(v>0&&t>0){L.clHist.push([t/1e3,v]);if(t>=(L.clT||0)){L.cl=v;L.clT=t}}}
+    L.clHist=L.clHist.filter(x=>x[0]>Date.now()/1e3-1800);setErr('cl')};
+  w.onclose=()=>{clearInterval(ping);setErr('cl','Chainlink feed dropped, using Coinbase for now.');setTimeout(wsCL,3000)}}
+wsCL();
+// Price to beat, best source first: Chainlink at the round's start, Polymarket's own number, Coinbase open shifted by the Chainlink-Coinbase gap.
+function tgNow(){const at=L.clHist.filter(x=>x[0]>=L.start&&x[0]<L.start+5).sort((a,b)=>a[0]-b[0])[0];
+  if(at)return[at[1],'Chainlink'];if(L.tgPM)return[L.tgPM,'Polymarket'];if(L.tgAPI)return[L.tgAPI,'Polymarket'];
+  if(L.cbOpen)return[L.cbOpen+(L.cl&&L.px?L.cl-L.px:0),'approx'];return[null,'']}
+const pxNow=()=>L.cl&&Date.now()-(L.clT||0)<30000?[L.cl,'Chainlink']:L.px?[L.px,'Coinbase']:[null,''];
 async function price(){if(Date.now()-L.wsAt<5000)return;try{L.px=+(await getJ(CB+'/ticker')).price;setErr('px')}catch(e){setErr('px','Coinbase price not loading.')}}
 async function candles(){ // rows: [time, low, high, open, close, volume], newest first
   try{const c=await getJ(CB+'/candles?granularity=60');
     const closes=c.slice(0,61).map(r=>r[4]).reverse(),lr=closes.slice(1).map((v,i)=>Math.log(v/closes[i]));
     const m=lr.reduce((a,b)=>a+b,0)/lr.length;L.sig=Math.sqrt(lr.reduce((a,b)=>a+(b-m)**2,0)/(lr.length-1));
-    if(!L.tg||L.tgApprox){const row=c.find(r=>r[0]===L.start);if(row){L.tg=row[3];L.tgApprox=true}}
+    const row=c.find(r=>r[0]===L.start);L.cbOpen=row?row[3]:null;
     L.c=c.slice().reverse();feedCandles();chart();setErr('cd')}catch(e){setErr('cd','Coinbase history not loading, so volatility is unknown.')}}
 async function round(){
   const ns=Math.floor(Date.now()/9e5)*900;if(ns!==L.start){$('o_tg').value='';$('o_up').value=''}
-  L.start=ns;L.tg=null;L.tgApprox=false;L.up=null;L.tokens=null;
+  L.start=ns;L.tgPM=null;L.tgAPI=null;L.cbOpen=null;L.up=null;L.tokens=null;
+  const iso=t=>new Date(t*1e3).toISOString().replace('.000','');
+  getJ(`https://polymarket.com/api/crypto/crypto-price?symbol=BTC&eventStartTime=${iso(ns)}&variant=fifteen&endDate=${iso(ns+900)}`).then(j=>{if(+j.openPrice>0&&ns===L.start)L.tgAPI=+j.openPrice}).catch(()=>{});
   $('rd').textContent=new Date(L.start*1e3).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+' round';
   try{const ev=(await getJ(GAMMA+'/events?slug=btc-updown-15m-'+L.start))[0];if(!ev)throw new Error('none');
     const mk=ev.markets[0],ids=JSON.parse(mk.clobTokenIds),outs=JSON.parse(mk.outcomes);
     L.tokens={up:ids[outs.indexOf('Up')],down:ids[outs.indexOf('Down')]};
     const ptb=+((ev.eventMetadata||{}).priceToBeat||(mk.eventMetadata||{}).priceToBeat);
-    if(ptb>0){L.tg=ptb;L.tgApprox=false}
+    if(ptb>0)L.tgPM=ptb;
     setErr('ev')}catch(e){setErr('ev','Polymarket round not found, so type the Up price under "Use the numbers from my app".')}
   await candles();
 }
@@ -273,7 +288,7 @@ if(LC){const cs=getComputedStyle(document.body);
   CH.pl={};CH.ink=cs.color;CH.marks=[];
   CH.subscribeCrosshairMove(pr=>{const tip=$('tip');if(!pr.time||!pr.point){tip.hidden=true;return}
     const c=pr.seriesData.get(CH.cs),k=pr.seriesData.get(CH.tk),v=k?k.value:c?c.close:null;if(v==null){tip.hidden=true;return}
-    const f=x=>x?'$'+x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'–',K=num($('o_tg').value)??L.tg;
+    const f=x=>x?'$'+x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'–',K=num($('o_tg').value)??tgNow()[0];
     const mk=CH.marks.find(m=>m.time===pr.time);
     tip.hidden=false;tip.textContent=[new Date((pr.time-TZ)*1e3).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'}),
       'BTC '+f(v)+(c&&!k?` (open ${f(c.open)}, high ${f(c.high)}, low ${f(c.low)})`:''),
@@ -310,7 +325,7 @@ function liveTick(){if(!CH||!CH.loaded||!L.px)return;const now=Math.floor(Date.n
   if(t>(CH.lastT||0)){CH.tk.update({time:t,value:L.px});CH.lastT=t}
   const m=Math.floor(now/60)*60+TZ;if(m>=CH.lastC){const c=CH.live&&CH.live.time===m?CH.live:{time:m,open:L.px,high:L.px,low:L.px,close:L.px};
     c.high=Math.max(c.high,L.px);c.low=Math.min(c.low,L.px);c.close=L.px;CH.live=c;CH.cs.update(c);CH.lastC=m}}
-function draw2(){const K=num($('o_tg').value)??L.tg;
+function draw2(){const K=num($('o_tg').value)??tgNow()[0];
   setLine('tg',K,'To beat',CH?CH.ink:'',0);setLine('res',L.res,'Resistance',DN,2);setLine('sup',L.sup,'Support',UP,2);
   const fmt=v=>'$'+Math.round(v).toLocaleString('en-US');
   $('chLeg').textContent=`Trend: ${L.st===1?'uptrend':L.st===-1?'downtrend':L.st===0?'sideways':'–'} · Resistance ${L.res?fmt(L.res):'–'} · Support ${L.sup?fmt(L.sup):'–'}`}
@@ -318,14 +333,15 @@ function draw2(){const K=num($('o_tg').value)??L.tg;
 let cur=null;
 function show(id,v,tag,txt){$(id).textContent=v;$('t_'+id).textContent=txt;$('t_'+id).className='tag '+tag}
 function calc(){
-  const S=L.px,oT=num($('o_tg').value),oU=num($('o_up').value);
-  const K=oT??L.tg,u=oU!=null?oU/100:L.up,m=Math.max(0,(L.start+900-Date.now()/1e3)/60);
-  show('px',S?usd(S):'–','live',S?'live':'');
-  show('tg',K?usd(K):'–',oT!=null?'man':'live',oT!=null?'yours':K?(L.tgApprox?'approx':'live'):'');
+  const oT=num($('o_tg').value),oU=num($('o_up').value);
+  const [tg0,tgSrc]=tgNow(),[S,pxSrc]=pxNow(),K=oT??tg0,u=oU!=null?oU/100:L.up,m=Math.max(0,(L.start+900-Date.now()/1e3)/60);
+  show('px',S?usd(S):'–','live',pxSrc);
+  show('tg',K?usd(K):'–',oT!=null?'man':tgSrc==='approx'?'man':'live',oT!=null?'yours':tgSrc);
   show('up',u?Math.round(u*100)+'¢':'–',oU!=null?'man':'live',oU!=null?'yours':u?'live':'');
   $('mn').textContent=Math.floor(m)+':'+String(Math.floor(m%1*60)).padStart(2,'0');
   $('vl').textContent=L.sig&&S?(L.sig*Math.sqrt(15)*100).toFixed(2)+'% ($'+Math.round(S*L.sig*Math.sqrt(15))+')':'–';
-  if(!(S&&K&&u>0&&u<1&&L.sig)){$('fair').textContent='–';cur=null;$('vd').className='verdict';$('vd').textContent='Waiting for live data…';return}
+  if(!(S&&K&&u>0&&u<1&&L.sig)){$('fair').textContent='–';$('eu').textContent=$('ed').textContent='–';$('bf').style.width='0';cur=null;$('vd').className='verdict';
+    $('vd').textContent='Waiting for: '+[[S,'BTC price'],[K,'price to beat (type it under "Use the numbers from my app")'],[u>0&&u<1,'Up price'],[L.sig,'volatility']].filter(x=>!x[0]).map(x=>x[1]).join(', ')+'.';return}
   const p=m<=0?(S>K?1:0):Phi(Math.log(S/K)/(L.sig*Math.sqrt(m)));
   const eu=p-u-fee(u),ed=(1-p)-(1-u)-fee(1-u);
   cur={p,u};
