@@ -82,7 +82,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
     </div>
   </details>
   <p class="note" id="err" role="status"></p>
-  <p class="note">Page version 11 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 12 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -145,7 +145,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 </details>
 </div>
 
-<script src="lwc-4.2.0.js?v=11"></script>
+<script src="lwc-4.2.0.js?v=12"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -172,25 +172,28 @@ function wsCL(){let w;try{w=new WebSocket('wss://ws-live-data.polymarket.com')}c
   let ping;w.onopen=()=>{w.send(JSON.stringify({action:'subscribe',subscriptions:[{topic:'crypto_prices_chainlink',type:'*',filters:JSON.stringify({symbol:'btc/usd'})}]}));ping=setInterval(()=>w.readyState===1&&w.send('PING'),5000)};
   w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}const pl=m&&m.payload;if(!pl)return;
     const pts=Array.isArray(pl.data)?pl.data:[pl];
-    for(const q of pts){const v=+q.value,t=+q.timestamp;if(v>0&&t>0){L.clHist.push([t/1e3,v]);if(t>=(L.clT||0)){L.cl=v;L.clT=t}}}
+    for(const q of pts){const v=+q.value;let t=+q.timestamp;if(t>0&&t<1e12)t*=1e3;if(v>0&&t>0){L.clHist.push([t/1e3,v]);if(t>=(L.clT||0)){L.cl=v;L.clT=t}}}
     L.clHist=L.clHist.filter(x=>x[0]>Date.now()/1e3-1800);setErr('cl')};
   w.onclose=()=>{clearInterval(ping);setErr('cl','Chainlink feed dropped, using Coinbase for now.');setTimeout(wsCL,3000)}}
 wsCL();
 // Price to beat, best source first: Chainlink at the round's start, Polymarket's own number, Coinbase open shifted by the Chainlink-Coinbase gap.
 function tgNow(){const at=L.clHist.filter(x=>x[0]>=L.start&&x[0]<L.start+5).sort((a,b)=>a[0]-b[0])[0];
-  if(at)return[at[1],'Chainlink'];if(L.tgPM)return[L.tgPM,'Polymarket'];if(L.tgAPI)return[L.tgAPI,'Polymarket'];
-  if(L.cbOpen)return[L.cbOpen+(L.cl&&L.px?L.cl-L.px:0),'approx'];return[null,'']}
+  if(at)return[at[1],'Chainlink'];if(L.startRec)return L.startRec;if(L.tgPM)return[L.tgPM,'Polymarket'];if(L.tgAPI)return[L.tgAPI,'Polymarket'];
+  const gap=L.cl&&L.px?L.cl-L.px:0,tk=L.ticks.find(x=>x[0]>=L.start&&x[0]<L.start+5);
+  if(tk)return[tk[1]+gap,'approx'];if(L.cbOpen)return[L.cbOpen+gap,'approx'];return[null,'']}
 const pxNow=()=>L.cl&&Date.now()-(L.clT||0)<30000?[L.cl,'Chainlink']:L.px?[L.px,'Coinbase']:[null,''];
 async function price(){if(Date.now()-L.wsAt<5000)return;try{L.px=+(await getJ(CB+'/ticker')).price;setErr('px')}catch(e){setErr('px','Coinbase price not loading.')}}
 async function candles(){ // rows: [time, low, high, open, close, volume], newest first
   try{const c=await getJ(CB+'/candles?granularity=60');
     const closes=c.slice(0,61).map(r=>r[4]).reverse(),lr=closes.slice(1).map((v,i)=>Math.log(v/closes[i]));
     const m=lr.reduce((a,b)=>a+b,0)/lr.length;L.sig=Math.sqrt(lr.reduce((a,b)=>a+(b-m)**2,0)/(lr.length-1));
-    const row=c.find(r=>r[0]===L.start);L.cbOpen=row?row[3]:null;
+    const row=c.filter(r=>r[0]>=L.start).sort((a,b)=>a[0]-b[0])[0];L.cbOpen=row?row[3]:L.cbOpen;
+    if(!L.cbOpen)getJ(CB+'/trades?limit=1000').then(tr=>{const ts=tr.map(x=>[Date.parse(x.time)/1e3,+x.price]).sort((a,b)=>a[0]-b[0]);
+      if(ts.length&&ts[0][0]<=L.start){const f=ts.find(x=>x[0]>=L.start);if(f&&!L.cbOpen)L.cbOpen=f[1]}}).catch(()=>{});
     L.c=c.slice().reverse();feedCandles();chart();setErr('cd')}catch(e){setErr('cd','Coinbase history not loading, so volatility is unknown.')}}
 async function round(){
   const ns=Math.floor(Date.now()/9e5)*900;if(ns!==L.start){$('o_tg').value='';$('o_up').value=''}
-  L.start=ns;L.tgPM=null;L.tgAPI=null;L.cbOpen=null;L.up=null;L.tokens=null;
+  L.start=ns;L.startRec=null;L.tgPM=null;L.tgAPI=null;L.cbOpen=null;L.up=null;L.tokens=null;
   const iso=t=>new Date(t*1e3).toISOString().replace('.000','');
   getJ(`https://polymarket.com/api/crypto/crypto-price?symbol=BTC&eventStartTime=${iso(ns)}&variant=fifteen&endDate=${iso(ns+900)}`).then(j=>{if(+j.openPrice>0&&ns===L.start)L.tgAPI=+j.openPrice}).catch(()=>{});
   $('rd').textContent=new Date(L.start*1e3).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+' round';
@@ -321,7 +324,8 @@ function setLine(k,v,title,color,style){if(!CH)return;
   if(!v){if(CH.pl[k]){CH.cs.removePriceLine(CH.pl[k]);delete CH.pl[k]}return}
   if(CH.pl[k])CH.pl[k].applyOptions({price:v});else CH.pl[k]=CH.cs.createPriceLine({price:v,color,lineWidth:1,lineStyle:style,axisLabelVisible:true,title})}
 function feedCandles(){if(!CH||!L.c)return;const d=L.c.map(r=>({time:r[0]+TZ,open:r[3],high:r[2],low:r[1],close:r[4]}));
-  if(!CH.loaded){CH.cs.setData(d);CH.loaded=true;CH.lastC=d.at(-1).time}else for(const x of d)if(x.time>=CH.lastC){CH.cs.update(x);CH.lastC=x.time}
+  if(CH.live&&CH.live.time>d.at(-1).time)d.push(CH.live); // keep the tick-built candle until Coinbase catches up
+  CH.cs.setData(d);CH.loaded=true;CH.lastC=d.at(-1).time;
   CH.marks=(typeof turnMarks==='function'?turnMarks(L.c):[]).map(m=>({...m,time:m.time+TZ}));
   const rs=d.some(x=>x.time===L.start+TZ)?[{time:L.start+TZ,position:'aboveBar',color:CH.ink,shape:'square',text:'round',info:'Round start'}]:[];
   CH.cs.setMarkers(CH.marks.concat(rs).sort((x,y)=>x.time-y.time));
@@ -415,7 +419,8 @@ async function loop(){
   else if(!L.tokens&&tick%6===0)await round(); // retry a missing round every ~30s
   await Promise.all([price(),book(),tick%3===0?candles():null]);tick++;calc();draw2();
 }
-draw();loop();setInterval(loop,5000);setInterval(()=>{if(L.px){L.ticks.push([Date.now()/1e3,L.px]);L.ticks=L.ticks.slice(-1200)}liveTick();calc();draw2()},1000);
+draw();loop();setInterval(loop,5000);setInterval(()=>{const nowS=Date.now()/1e3;if(L.start&&Math.floor(nowS/900)*900!==L.start)round();if(!L.startRec&&L.start&&nowS>=L.start&&nowS<L.start+5){const [v,src]=pxNow();if(v)L.startRec=[src==='Chainlink'?v:v+(L.cl&&L.px?L.cl-L.px:0),src==='Chainlink'?'Chainlink':'approx']}
+  if(L.px){L.ticks.push([Date.now()/1e3,L.px]);L.ticks=L.ticks.slice(-1200)}liveTick();calc();draw2()},1000);
 }
 </script>
 </body></html>
