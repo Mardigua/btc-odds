@@ -84,7 +84,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
     </div>
   </details>
   <p class="note" id="err" role="status"></p>
-  <p class="note">Page version 16 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 17 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -125,6 +125,13 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 </div>
 
 <div class="band">
+<h2>Round recorder</h2>
+<p class="sub">While this page is open, it saves each 15-minute round every 10 seconds: Polymarket Up price (buy and sell), BTC price, price to beat, fair chance, which setups were active, and who won. Saved on this device only. Tap Export and send the file to Claude to regrade the setups on current rounds. Rounds where the page was closed part way are marked partial.</p>
+<div class="chips"><button type="button" id="rx">Export rounds</button><button type="button" id="rclr">Clear rounds</button></div>
+<p class="note" id="rmsg"></p>
+</div>
+
+<div class="band">
 <h2>Glossary</h2>
 <p class="sub">Every term on this page, in plain words. Chart terms follow Wealthsimple's technical analysis guide.</p>
 <div id="gl"></div>
@@ -153,7 +160,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 </details>
 </div>
 
-<script src="lwc-4.2.0.js?v=16"></script>
+<script src="lwc-4.2.0.js?v=17"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -398,7 +405,7 @@ function patternsNow(){const c=L.c;if(!c||c.length<130)return[];const i=c.length
   if(L.res&&px<L.res&&(L.res-px)/px<0.001)out.push('Just under resistance');if(L.sup&&px>L.sup&&(px-L.sup)/px<0.001)out.push('Just above support');
   if(L.res&&px>L.res)out.push('Breakout above resistance (fade)');if(L.sup&&px<L.sup)out.push('Breakdown below support (fade)');
   return out}
-function grades(eu,ed){L.call=null;const act=patternsNow();
+function grades(eu,ed){L.call=null;const act=patternsNow();L.act=act;
   for(const [e,sd_] of [[eu,'Up'],[ed,'Down/short']])for(const gp of [12,8,3])if(e!=null&&e>=gp/100){act.push(`Math gap over ${gp}c (${sd_})`);break}
   const box=$('grade'),list=act.filter(n=>GR[n]).map(n=>[n,...GR[n]]),rank={A:3,B:2,C:1};
   if(!list.length){box.className='verdict';box.textContent='Grade C · Skip. No setup is active right now.';return}
@@ -407,8 +414,28 @@ function grades(eu,ed){L.call=null;const act=patternsNow();
   if(!good.length){box.className='verdict';box.textContent=`Grade C · Skip. Active: ${list.map(fmt).join('; ')}. None of these made money against real prices.`;return}
   const mg=good.find(x=>x[0].startsWith('Math gap')); // the 12c price gap leads when present
   if(sides.size>1&&!mg){box.className='verdict';box.textContent=`Signals conflict (graded setups point both ways), so skip. Active: ${list.map(fmt).join('; ')}.`;return}
-  const b=mg||list[0];L.call={side:b[1]==='D'?'Down':'Up',grade:b[7],name:b[0],ret:b[4]};list.splice(list.indexOf(b),1);list.unshift(b);const others=list.slice(1).map(fmt).join('; '),call=b[1]==='D'?'SHORT (buy Down)':'LONG (buy Up)';
-  box.className='verdict go';box.textContent=`Grade ${b[7]} · ${call}: ${b[0]}. Past: ${b[4]>0?'+':''}${b[4]}% per $ on ${b[3]} real Polymarket bets (range ${b[5]}% to ${b[6]}%, so it could be luck).`+(sides.size>1?' Careful: another graded setup points the other way.':'')+(others?` Also active: ${others}.`:'')+' No setup has earned an A yet.'}
+  const b=mg||list[0],el=Math.floor((Date.now()/1e3-L.start)/60)+1,rev=/fade|Bollinger|RSI/.test(b[0]);const tim=rev?(el<=5?` Good timing: minute ${el} of 15. In 2 years of history these snap-back setups beat the fair odds most in minutes 1-5.`:` Late entry (minute ${el} of 15): in history these snap-back setups worked best in minutes 1-5, so the edge is smaller now.`):'';L.call={side:b[1]==='D'?'Down':'Up',grade:b[7],name:b[0],ret:b[4],early:rev?el<=5:null};list.splice(list.indexOf(b),1);list.unshift(b);const others=list.slice(1).map(fmt).join('; '),call=b[1]==='D'?'SHORT (buy Down)':'LONG (buy Up)';
+  box.className='verdict go';box.textContent=`Grade ${b[7]} · ${call}: ${b[0]}. Past: ${b[4]>0?'+':''}${b[4]}% per $ on ${b[3]} real Polymarket bets (range ${b[5]}% to ${b[6]}%, so it could be luck).`+(sides.size>1?' Careful: another graded setup points the other way.':'')+tim+(others?` Also active: ${others}.`:'')+' No setup has earned an A yet.'}
+
+// Round recorder: one record per round, a sample every 10 s while the page is open.
+let R=[];try{R=JSON.parse(localStorage.getItem('btcrounds')||'[]')}catch(e){}
+const rsave=()=>{for(;;){try{localStorage.setItem('btcrounds',JSON.stringify(R));break}catch(e){if(R.length<2){$('rmsg').textContent='Storage full: export and clear rounds.';break}R.splice(0,Math.ceil(R.length/10))}}rinfo()}; // shortcut: drops oldest 10% when storage is full
+function rinfo(){const d=R.filter(r=>r.win).length;$('rmsg').textContent=`${R.length} rounds saved (${d} with a known winner). Export about once a day.`}
+function rcur(){let r=R[R.length-1];if(!r||r.s!==L.start){r={s:L.start,first:Math.round(Date.now()/1e3-L.start),x:[]};R.push(r)}return r}
+function rsample(){if(!L.start)return;const t=Math.round(Date.now()/1e3-L.start);if(t<0||t>=900)return;const r=rcur();
+  if(r.x.length&&t-r.x[r.x.length-1][0]<10)return;const [S]=pxNow(),[K,ks]=tgNow(),f=v=>v==null?null:+(+v).toFixed(4);
+  if(K){r.tg=+K.toFixed(2);r.tgSrc=ks}
+  r.x.push([t,S?+S.toFixed(2):null,f(L.up),f(L.upBid),cur?f(cur.p):null,(L.act||[]).join('|')]);if(r.x.length%6===1)rsave()}
+async function rwin(r){try{const ev=(await getJ(GAMMA+'/events?slug=btc-updown-15m-'+r.s))[0],mk=ev.markets[0],op=JSON.parse(mk.outcomePrices),outs=JSON.parse(mk.outcomes),i=op.findIndex(v=>+v>=0.99);
+  if(i>=0){r.win=outs[i];rsave()}}catch(e){}}
+function rclose(){const r=R[R.length-1];if(!r||r.s===L.start||r.closed)return;
+  const e=(L.clHist||[]).filter(x=>x[0]>=r.s+900&&x[0]<r.s+905).sort((a,b)=>a[0]-b[0])[0]; // Chainlink at the close, as Polymarket settles
+  if(!e&&Date.now()/1e3<r.s+915)return;r.closed=1;if(e)r.end=e[1];r.partial=r.first>30||!r.x.length||r.x[r.x.length-1][0]<870;if(r.end&&r.tg)r.winEst=r.end>=r.tg?'Up':'Down';rsave();setTimeout(()=>rwin(r),120e3)}
+$('rx').onclick=()=>{R.filter(r=>!r.win&&r.s+900<Date.now()/1e3).slice(-20).forEach(rwin);
+  const blob=new Blob([JSON.stringify({v:1,cols:['sec_into_round','btc','up_ask','up_bid','fair_up','setups'],rounds:R})],{type:'application/json'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='btc-rounds-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove()};
+$('rclr').onclick=()=>{if(confirm('Delete all saved rounds? Export first if you want to keep them.')){R=[];rsave()}};
+rinfo();R.filter(r=>!r.win&&r.end).slice(-10).forEach(rwin);
 
 let cur=null;
 function show(id,v,tag,txt){$(id).textContent=v;$('t_'+id).textContent=txt;$('t_'+id).className='tag '+tag}
@@ -478,10 +505,10 @@ async function loop(){
 }
 draw();loop();setInterval(loop,5000);function banner(){const a=$('act'),h=L.hold,c=L.call,c2=x=>Math.round(x*100)+'¢';
   if(h){a.style.background=h.sell?'#d1543a':'var(--teal)';a.style.color='#fff';a.textContent=h.sell==='tp'?`SELL YOUR ${h.side.toUpperCase()} NOW · TAKE PROFIT · sell gets ${c2(h.net)}, math says it's worth ${c2(h.fairS)}`:h.sell==='cl'?`SELL YOUR ${h.side.toUpperCase()} NOW · CUT THE LOSS · sell gets ${c2(h.net)}, math says it's only worth ${c2(h.fairS)}`:`HOLD YOUR ${h.side.toUpperCase()} TO THE END · selling now only gets ${c2(h.net)}`;return}
-  if(c){a.style.background=c.side==='Up'?UP:DN;a.style.color='#fff';a.textContent=`BUY ${c.side.toUpperCase()} · Grade ${c.grade} (${c.name}). Then hold to the end unless this says SELL NOW. Cents only, then tap Log.`;return}
+  if(c){a.style.background=c.side==='Up'?UP:DN;a.style.color='#fff';a.textContent=`BUY ${c.side.toUpperCase()} · Grade ${c.grade} (${c.name})${c.early===true?' · good timing (first 5 min)':c.early===false?' · late, weaker edge':''}. Then hold to the end unless this says SELL NOW. Cents only, then tap Log.`;return}
   a.style.background='var(--card)';a.style.color='';a.textContent='NO TRADE · nothing graded B or better right now'}
 setInterval(()=>{const nowS=Date.now()/1e3;banner();if(L.start&&Math.floor(nowS/900)*900!==L.start)round();if(!L.startRec&&L.start&&nowS>=L.start&&nowS<L.start+5){const [v,src]=pxNow();if(v)L.startRec=[src==='Chainlink'?v:v+(L.cl&&L.px?L.cl-L.px:0),src==='Chainlink'?'Chainlink':'approx']}
-  if(L.px){L.ticks.push([Date.now()/1e3,L.px]);L.ticks=L.ticks.slice(-1200)}liveTick();calc();draw2()},1000);
+  if(L.px){L.ticks.push([Date.now()/1e3,L.px]);L.ticks=L.ticks.slice(-1200)}liveTick();calc();draw2();rclose();rsample()},1000);
 }
 </script>
 </body></html>
