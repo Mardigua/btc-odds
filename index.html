@@ -60,6 +60,9 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   <div class="fig" id="chartBox" aria-label="Live BTC price chart"></div>
   <div class="chips" style="margin:4px 0"><button type="button" id="rv">Reset chart view</button><button type="button" id="rl">Jump to now</button></div>
   <div id="act" style="margin:8px 0;padding:14px;border-radius:8px;font:700 20px/1.3 Inter,sans-serif;text-align:center;background:var(--card)">NO TRADE</div>
+  <div class="verdict" id="cfBox" style="margin:0 0 8px"><b id="cfMeter">Indicator checklist loading…</b>
+    <details id="cfd"><summary>Show all 12 indicators (live)</summary><div class="scroll"><table><thead><tr><th>Indicator</th><th>Now</th><th class="n">Right in history</th><th>Grade</th></tr></thead><tbody id="cfT"></tbody></table></div>
+    <p class="note">Each indicator says bullish, bearish or neutral every few seconds. "Right in history" is how often price then moved that way over 15 minutes (last 30% of 2 years, not used to tune it). Grades use real Polymarket prices, Oct–Nov 2026 with July as a check, like the setups below. Counting how many agree did not help: when 5 or more pointed the same way, price went their way only 47 to 48% of the time.</p></details></div>
   <div id="soldRow" hidden style="margin:0 0 8px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap"><button type="button" class="main" id="soldBtn">I sold</button><label>at <input id="soldPx" inputmode="numeric" size="3" style="width:4em">¢ per share</label></div>
   <div class="verdict go" id="lastSig">Checking for arrows…</div>
   <details id="tvd"><summary>Open TradingView's own chart</summary>
@@ -85,7 +88,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
     </div>
   </details>
   <p class="note" id="err" role="status"></p>
-  <p class="note">Page version 21 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 22 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -165,7 +168,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 </details>
 </div>
 
-<script src="lwc-4.2.0.js?v=21"></script>
+<script src="lwc-4.2.0.js?v=22"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -411,7 +414,7 @@ function patternsNow(){const c=L.c;if(!c||c.length<130)return[];const i=c.length
   if(L.res&&px<L.res&&(L.res-px)/px<0.001)out.push('Just under resistance');if(L.sup&&px>L.sup&&(px-L.sup)/px<0.001)out.push('Just above support');
   if(L.res&&px>L.res)out.push('Breakout above resistance (fade)');if(L.sup&&px<L.sup)out.push('Breakdown below support (fade)');
   return out}
-function grades(eu,ed){L.call=null;const act=patternsNow();L.act=act;
+function grades(eu,ed){L.eu=eu;L.ed=ed;L.call=null;const act=patternsNow();L.act=act;
   for(const [e,sd_] of [[eu,'Up'],[ed,'Down/short']])for(const gp of [12,8,3])if(e!=null&&e>=gp/100){act.push(`Math gap over ${gp}c (${sd_})`);break}
   const box=$('grade'),list=act.filter(n=>GR[n]).map(n=>[n,...GR[n]]),rank={A:3,B:2,C:1};
   if(!list.length){box.className='verdict';box.textContent='Grade C · Skip. No setup is active right now.';return}
@@ -442,6 +445,25 @@ $('rx').onclick=()=>{R.filter(r=>!r.win&&r.s+900<Date.now()/1e3).slice(-20).forE
   a.href=URL.createObjectURL(blob);a.download='btc-rounds-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove()};
 $('rclr').onclick=()=>{if(confirm('Delete all saved rounds? Export first if you want to keep them.')){R=[];rsave()}};
 rinfo();R.filter(r=>!r.win&&r.end).slice(-10).forEach(rwin);
+
+const CG={"Moving averages (EMA 9 vs 21)": {"1": [47.5, "C", -6.6], "-1": [49.0, "C", -1.2]}, "MACD": {"1": [48.4, "C", -6.5], "-1": [49.9, "C", 0.8]}, "RSI (fade extremes)": {"1": [53.8, "C", -7.0], "-1": [54.3, "B", 22.4]}, "Bollinger bands (fade)": {"1": [54.8, "C", -8.4], "-1": [53.8, "B", 5.3]}, "Support/resistance (fade breaks)": {"1": [54.6, "C", -14.7], "-1": [54.1, "B", 6.3]}, "Trend (higher highs/lows)": {"1": [46.3, "C", -14.2], "-1": [47.2, "C", 1.6]}, "VWAP (1 hour)": {"1": [47.4, "C", -6.8], "-1": [48.6, "C", -1.3]}, "Momentum (5 min)": {"1": [47.4, "C", -7.1], "-1": [47.7, "C", 2.0]}, "Fair value gap": {"1": [48.2, "C", -7.0], "-1": [49.5, "C", 0.9]}, "Whale spike (fade)": {"1": [55.8, "C", -9.2], "-1": [53.3, "C", -15.6]}, "Time of day": {"1": [48.2, "C", -7.0], "-1": [50.0, "C", 9.4]}},TOD={"0": 0.492, "1": 0.512, "2": 0.484, "3": 0.497, "4": 0.499, "5": 0.487, "6": 0.493, "7": 0.491, "8": 0.51, "9": 0.499, "10": 0.49, "11": 0.5, "12": 0.496, "13": 0.486, "14": 0.506, "15": 0.509, "16": 0.479, "17": 0.517, "18": 0.505, "19": 0.506, "20": 0.503, "21": 0.525, "22": 0.517, "23": 0.485}; // from confluence.py: [history right % (test years), grade, Oct-Nov % per $]
+function confl(){const c=L.c;if(!c||c.length<130)return null;const k=c.slice(0,-1),C=k.map(x=>x[4]),H=k.map(x=>x[2]),Lo=k.map(x=>x[1]),O=k.map(x=>x[3]),V=k.map(x=>x[5]),i=C.length-1; // completed candles only
+  const ema=(a,n)=>{const q=2/(n+1);let e=a[0];return a.map(v=>e=v*q+e*(1-q))},sg=x=>x>0?1:x<0?-1:0;
+  const e9=ema(C,9),e21=ema(C,21),e12=ema(C,12),e26=ema(C,26),md=e12.map((v,j)=>v-e26[j]),ms=ema(md,9);
+  const lr=C.slice(i-60,i+1).map((v,j,a)=>j?Math.log(v/a[j-1]):0).slice(1),mu=lr.reduce((a,b)=>a+b,0)/lr.length,sig=Math.sqrt(lr.reduce((a,b)=>a+(b-mu)**2,0)/(lr.length-1));
+  const hw=j=>Math.max(...H.slice(i-20*j-19,i-20*j+1)),lw=j=>Math.min(...Lo.slice(i-20*j-19,i-20*j+1));
+  const tu=hw(0)>hw(1)&&hw(1)>hw(2)&&hw(2)>hw(3)&&lw(0)>lw(1)&&lw(1)>lw(2)&&lw(2)>lw(3),td=hw(0)<hw(1)&&hw(1)<hw(2)&&hw(2)<hw(3)&&lw(0)<lw(1)&&lw(1)<lw(2)&&lw(2)<lw(3);
+  let pv=0,vv=0;for(let j=i-59;j<=i;j++){pv+=(H[j]+Lo[j]+C[j])/3*V[j];vv+=V[j]}const vw=pv/vv,px=C[i],r5=px/C[i-5]-1,th=sig*Math.sqrt(5);
+  let fv=0;for(let j=i;j>=i-30;j--){const g=0.5*sig*C[j];if(Lo[j]>H[j-2]+g){fv=px>H[j-2]?1:0;break}if(H[j]<Lo[j-2]-g){fv=px<Lo[j-2]?-1:0;break}}
+  const pats=patternsNow(),tod=TOD[new Date().getUTCHours()],gap=L.eu==null?0:L.eu>=0.03?1:L.ed>=0.03?-1:0;
+  return [['Moving averages (EMA 9 vs 21)',sg(e9[i]-e21[i])],['MACD',sg(md[i]-ms[i])],['RSI (fade extremes)',L.rsi<30?1:L.rsi>70?-1:0],
+    ['Bollinger bands (fade)',px<L.bbL?1:px>L.bbH?-1:0],['Support/resistance (fade breaks)',L.sup&&px<L.sup?1:L.res&&px>L.res?-1:0],['Trend (higher highs/lows)',tu?1:td?-1:0],
+    ['VWAP (1 hour)',px>vw*(1+0.5*sig)?1:px<vw*(1-0.5*sig)?-1:0],['Momentum (5 min)',r5>th?1:r5<-th?-1:0],['Fair value gap',fv],
+    ['Whale spike (fade)',pats.includes('Whale sell spike (fade)')?1:pats.includes('Whale buy spike (fade)')?-1:0],['Time of day',tod>=0.52?1:tod<=0.48?-1:0],['Fair odds vs price (3¢+)',gap]]}
+function cgr(n,v){if(!v)return null;if(!n.startsWith('Fair odds'))return (CG[n]||{})[v]||null;const e=v>0?L.eu:L.ed,sd=v>0?'Up':'Down/short';for(const gp of [12,8,3])if(e>=gp/100){const g=GR[`Math gap over ${gp}c (${sd})`];return [null,g[6],g[3]]}return null}
+function drawConfl(){const r=confl();if(!r)return;const up=r.filter(x=>x[1]>0).length,dn=r.filter(x=>x[1]<0).length,b=r.filter(x=>{const g=cgr(x[0],x[1]);return g&&g[1]!=='C'});
+  $('cfMeter').innerHTML=`Indicators: <span style="color:${UP}">${up} bullish</span> · <span style="color:${DN}">${dn} bearish</span> · ${r.length-up-dn} neutral. `+(b.length?`Graded B right now: ${b.map(x=>x[0]+(x[1]>0?' (Up)':' (Down)')).join(', ')}.`:'None of the active ones is graded B, so the count alone is not a reason to bet.');
+  $('cfT').innerHTML=r.map(([n,v])=>{const g=cgr(n,v);return `<tr><td>${n}</td><td style="color:${v>0?UP:v<0?DN:''};font-weight:700">${v>0?'▲ Bullish':v<0?'▼ Bearish':'– Neutral'}</td><td class="n">${g&&g[0]!=null?g[0]+'%':'–'}</td><td>${g?g[1]:'–'}</td></tr>`}).join('')}
 
 let cur=null;
 function show(id,v,tag,txt){$(id).textContent=v;$('t_'+id).textContent=txt;$('t_'+id).className='tag '+tag}
@@ -514,7 +536,7 @@ let tick=0;
 async function loop(){
   if(Math.floor(Date.now()/9e5)*900!==L.start)await round();
   else if(!L.tokens&&tick%6===0)await round(); // retry a missing round every ~30s
-  await Promise.all([price(),book(),tick%3===0?candles():null]);tick++;calc();draw2();
+  await Promise.all([price(),book(),tick%3===0?candles():null]);tick++;calc();draw2();try{drawConfl()}catch(e){}
 }
 draw();loop();setInterval(loop,5000);function banner(){const a=$('act'),h=L.hold,c=L.call,c2=x=>Math.round(x*100)+'¢';$('soldRow').hidden=!h;$('soldRow').style.display=$('soldRow').hidden?'none':'flex';if(h&&h.bid&&document.activeElement!==$('soldPx'))$('soldPx').value=Math.round(h.bid*100);
   if(h){a.style.background=h.sell?'#f0a500':h.fresh?(h.side==='Up'?UP:DN):'var(--teal)';a.style.color=h.sell?'#000':'#fff';a.style.fontSize=h.sell?'1.25em':'';a.textContent=h.sell==='tp'?`SELL YOUR ${h.side.toUpperCase()} NOW · TAKE PROFIT · sell gets ${c2(h.net)}, math says it's worth ${c2(h.fairS)}`:h.sell==='cl'?`SELL YOUR ${h.side.toUpperCase()} NOW · CUT THE LOSS · sell gets ${c2(h.net)}, math says it's only worth ${c2(h.fairS)}`:(h.fresh?`BUY ${h.side.toUpperCase()} NOW at about ${c2(h.paid)}. `:`HOLD YOUR ${h.side.toUpperCase()} (bought ~${c2(h.paid)}, sells for ${c2(h.bid)} now). `)+
