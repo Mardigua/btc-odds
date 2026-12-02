@@ -41,6 +41,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .scroll{overflow-x:auto}
 details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600;min-height:44px;display:flex;align-items:center}
 .note{font-size:13px;color:var(--mute)}
+.fig{position:relative;height:clamp(220px,55vw,320px);margin-bottom:8px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:4px}
 .term{all:unset;cursor:pointer;color:var(--teal);text-decoration:underline dotted;text-underline-offset:3px;font-weight:600}
 .term:focus-visible{outline:3px solid var(--teal)}
 .hot{color:var(--teal);font-weight:600}
@@ -53,6 +55,8 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 <p class="sub">Live BTC 15-minute round. Prices come from Coinbase and Polymarket every few seconds. Most of the time the honest answer is skip.</p>
 <div class="grid">
 <div>
+  <div class="fig" id="chartBox"><svg id="ch" role="img" aria-label="Live BTC price chart for the last 2 hours"></svg></div>
+  <div class="legend" id="chLeg"></div>
   <div class="facts">
     <div class="fact">BTC now <span class="tag" id="t_px"></span><b id="px">–</b></div>
     <div class="fact">Price to beat <span class="tag" id="t_tg"></span><b id="tg">–</b></div>
@@ -225,10 +229,32 @@ function chart(){const c=L.c;if(!c||c.length<200)return;
    row(px>bm+2*bs?'bbh':'bbl',T('bollinger'),px>bm+2*bs?'Above upper band':px<bm-2*bs?'Below lower band':'Inside bands',px>bm+2*bs||px<bm-2*bs),
    row(gc?'gc':'dc',T('golden')+' / '+T('death'),gc?'Golden cross':dc?'Death cross':'No recent cross',gc||dc),
    row(hist>0?'mp':'mn',T('macd'),hist>0?'Positive':'Negative',true)].join('');
+  L.res=res;L.sup=sup;L.st=st;draw2();
   const e=$('trendEnd');
   if(st===0)e.innerHTML=`No trend right now (${T('sideways')}). Past trends on this definition lasted a median of 9 minutes, and 90% were over within 30.`;
   else{const [,on,more]=AGE.find(a=>age<a[0]);e.innerHTML=`When will it stop? This ${st>0?'uptrend':'downtrend'} has lasted ${age} min. In the past, trends this old were still going 15 minutes later ${on}% of the time, with a median of ${more} more minutes. That is a rough average, not a prediction for this one. Watch for a ${T('reversal')}.`}
 }
+
+function draw2(){const c=L.c,svg=$('ch');if(!c||c.length<130)return;
+  const W=svg.clientWidth,H=svg.clientHeight,pad={l:4,r:62,t:10,b:20};
+  const pts=c.slice(-120).map(r=>[r[0],r[4]]);if(L.px)pts.push([Date.now()/1e3,L.px]);
+  const K=num($('o_tg').value)??L.tg,lines=[[L.res,'Resistance','var(--bad)'],[L.sup,'Support','var(--teal)'],[K,'To beat','var(--ink)']].filter(x=>x[0]);
+  const ys=pts.map(p=>p[1]).concat(lines.map(x=>x[0])),lo=Math.min(...ys),hi=Math.max(...ys),sp=(hi-lo)||1;
+  const t0=pts[0][0],t1=Math.max(L.start+900,pts.at(-1)[0]);
+  const X=t=>pad.l+(t-t0)/(t1-t0)*(W-pad.l-pad.r),Y=v=>pad.t+(hi-v)/sp*(H-pad.t-pad.b);
+  const col=L.st===1?'var(--teal)':L.st===-1?'var(--bad)':'var(--mute)';
+  const fmt=v=>'$'+Math.round(v).toLocaleString('en-US');
+  let o=`<rect x="${X(L.start)}" y="${pad.t}" width="${X(L.start+900)-X(L.start)}" height="${H-pad.t-pad.b}" fill="var(--card)"/>`;
+  o+=`<text x="${X(L.start)+4}" y="${H-6}" font-size="11" fill="var(--mute)">this round</text>`;
+  const labY=[];
+  for(const [v,n,cl] of lines){let y=Y(v);while(labY.some(z=>Math.abs(z-y)<13))y+=13;labY.push(y);
+    o+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${cl}" stroke-width="1.5" stroke-dasharray="${n==='To beat'?'':'5 4'}"/><text x="${W-pad.r+4}" y="${y+4}" font-size="11" fill="${cl}">${n}</text>`}
+  o+=`<polyline fill="none" stroke="${col}" stroke-width="2" points="${pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}"/>`;
+  const last=pts.at(-1);o+=`<circle cx="${X(last[0])}" cy="${Y(last[1])}" r="4" fill="${col}"/>`;
+  o+=`<text x="${pad.l}" y="${H-6}" font-size="11" fill="var(--mute)">2 h ago</text>`;
+  svg.innerHTML=o;
+  $('chLeg').innerHTML=`<span><i style="background:${col}"></i>BTC (${L.st===1?'uptrend':L.st===-1?'downtrend':'sideways'})</span><span>Resistance ${L.res?fmt(L.res):'–'} · Support ${L.sup?fmt(L.sup):'–'}</span>`}
+const ro=new ResizeObserver(draw2);ro.observe($('chartBox'));
 
 let cur=null;
 function show(id,v,tag,txt){$(id).textContent=v;$('t_'+id).textContent=txt;$('t_'+id).className='tag '+tag}
@@ -280,7 +306,7 @@ let tick=0;
 async function loop(){
   if(Math.floor(Date.now()/9e5)*900!==L.start)await round();
   else if(!L.tokens&&tick%6===0)await round(); // retry a missing round every ~30s
-  await Promise.all([price(),book(),tick%12===0?candles():null]);tick++;calc();
+  await Promise.all([price(),book(),tick%3===0?candles():null]);tick++;calc();draw2();
 }
 draw();loop();setInterval(loop,5000);setInterval(calc,1000);
 }
