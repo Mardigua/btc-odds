@@ -74,15 +74,15 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
     <div class="fact">15-min move (last hour)<b id="vl">–</b></div>
     <div class="fact">Round<b id="rd" style="font-size:16px">–</b></div>
   </div>
-  <details id="ovr"><summary>Use the numbers from my app instead</summary>
-    <p class="note">Leave blank to use live data. Your app (Polymarket US) can differ from these feeds by a few dollars or cents. Cleared when a new round starts.</p>
+  <details id="ovr" open><summary>Use the numbers from my Polymarket US app</summary>
+    <p class="note">The live Up price comes from Polymarket's main exchange, because Polymarket US only shares prices with a signed-in API key, which can't safely live in a public page. Its prices are usually within a cent or two. For the most accurate edge, type the Up price your app shows. Leave blank to use live data. Cleared when a new round starts.</p>
     <div class="facts">
       <label class="fact">Price to beat ($)<input id="o_tg" inputmode="decimal"></label>
       <label class="fact">Up price (¢)<input id="o_up" inputmode="decimal"></label>
     </div>
   </details>
   <p class="note" id="err" role="status"></p>
-  <p class="note">Page version 9 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 10 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -134,6 +134,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 <tr><td>Who predicted rounds better, the market price or the math?</td><td>The market, at every minute of the round</td></tr>
 <tr><td>Betting whenever the math beat the price by 3 to 8¢</td><td>Lost 1 to 3% per $ after fees</td></tr>
 <tr><td>Cashing out mid-round once the price reached the fair chance, instead of holding</td><td>Made 3 to 9% less per $ than holding (245 to 668 real bets)</td></tr>
+<tr><td>Betting the big gap only in the last 1 to 5 minutes</td><td>No better than any minute: −7% to +11% per $, all within luck (89 to 398 bets)</td></tr>
 <tr><td>Betting only when the gap was over 12¢</td><td>+9 to +10% per $ on ~260 bets, but could be luck (range −5% to +25%)</td></tr>
 </tbody></table></div>
 <details><summary>Limits of this tool</summary>
@@ -141,7 +142,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 </details>
 </div>
 
-<script src="lwc-4.2.0.js?v=9"></script>
+<script src="lwc-4.2.0.js?v=10"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
