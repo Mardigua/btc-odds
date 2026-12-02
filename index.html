@@ -82,7 +82,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
     </div>
   </details>
   <p class="note" id="err" role="status"></p>
-  <p class="note">Page version 8 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 9 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -94,6 +94,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
     <div>Buy Down: edge per $1 share<b id="ed">–</b></div>
   </div>
   <div class="verdict" id="vd">Loading live prices…</div>
+  <div class="verdict" id="pos" hidden></div>
   <div class="chips" style="margin-top:14px"><button type="button" class="main" id="logUp">Log an Up bet</button><button type="button" class="main" id="logDn">Log a Down bet</button></div>
 </div>
 </div>
@@ -132,6 +133,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 <tr><td>Momentum, moving averages and volatility on top of the plain math</td><td>Almost no help: improved accuracy by 0.2%</td></tr>
 <tr><td>Who predicted rounds better, the market price or the math?</td><td>The market, at every minute of the round</td></tr>
 <tr><td>Betting whenever the math beat the price by 3 to 8¢</td><td>Lost 1 to 3% per $ after fees</td></tr>
+<tr><td>Cashing out mid-round once the price reached the fair chance, instead of holding</td><td>Made 3 to 9% less per $ than holding (245 to 668 real bets)</td></tr>
 <tr><td>Betting only when the gap was over 12¢</td><td>+9 to +10% per $ on ~260 bets, but could be luck (range −5% to +25%)</td></tr>
 </tbody></table></div>
 <details><summary>Limits of this tool</summary>
@@ -139,7 +141,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 </details>
 </div>
 
-<script src="lwc-4.2.0.js?v=8"></script>
+<script src="lwc-4.2.0.js?v=9"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -198,7 +200,7 @@ async function round(){
 }
 async function book(){if(!L.tokens)return;
   try{const b=await getJ(CLOB+'/book?token_id='+L.tokens.up);const asks=(b.asks||[]).map(a=>+a.price).filter(p=>p>0&&p<1);
-    L.up=asks.length?Math.min(...asks):null;setErr('bk',L.up?null:'Polymarket has no Up sellers right now.')}catch(e){setErr('bk','Polymarket prices not loading.')}}
+    L.up=asks.length?Math.min(...asks):null;const bids=(b.bids||[]).map(a=>+a.price).filter(p=>p>0&&p<1);L.upBid=bids.length?Math.max(...bids):null;setErr('bk',L.up?null:'Polymarket has no Up sellers right now.')}catch(e){setErr('bk','Polymarket prices not loading.')}}
 
 // Glossary: chart terms paraphrased from Wealthsimple's TA guide, plus this page's own terms.
 const G={
@@ -262,7 +264,7 @@ function chart(){const c=L.c;if(!c||c.length<200)return;
    row(px>bm+2*bs?'bbh':'bbl',T('bollinger'),px>bm+2*bs?'Above upper band':px<bm-2*bs?'Below lower band':'Inside bands',px>bm+2*bs||px<bm-2*bs),
    row(gc?'gc':'dc',T('golden')+' / '+T('death'),gc?'Golden cross':dc?'Death cross':'No recent cross',gc||dc),
    row(hist>0?'mp':'mn',T('macd'),hist>0?'Positive':'Negative',true)].join('');
-  L.res=res;L.sup=sup;L.st=st;draw2();
+  L.res=res;L.sup=sup;L.st=st;L.age=age;draw2();
   const why=[];const add=(k,txt)=>{const [h,d]=HIT[k];why.push([d,h,txt])};
   if(rsi>70)add('ob','RSI '+rsi.toFixed(0)+' is overbought');if(rsi<30)add('os','RSI '+rsi.toFixed(0)+' is oversold');
   if(px>bm+2*bs)add('bbh','price is above the upper Bollinger band');if(px<bm-2*bs)add('bbl','price is below the lower Bollinger band');
@@ -330,6 +332,20 @@ function draw2(){const K=num($('o_tg').value)??tgNow()[0];
   const fmt=v=>'$'+Math.round(v).toLocaleString('en-US');
   $('chLeg').textContent=`Trend: ${L.st===1?'uptrend':L.st===-1?'downtrend':L.st===0?'sideways':'–'} · Resistance ${L.res?fmt(L.res):'–'} · Support ${L.sup?fmt(L.sup):'–'}`}
 
+// Hold or cash out? exit_test.py on 245-668 real July 2026 bets: selling once the bid reached our fair chance
+// returned 3 to 9 points less per $ than holding (two fees, and it gives up the edge), so the default advice is Hold.
+function position(p,m){const b=log.find(x=>x.res===null&&x.start===L.start),box=$('pos');if(!b){box.hidden=true;return}
+  const up=b.side==='Up',bid=up?L.upBid:(L.up?1-L.up:null),fairS=up?p:1-p,net=bid?bid-fee(bid):null,paid=b.price+fee(b.price);
+  const c2=x=>(x*100).toFixed(0)+'¢';box.hidden=false;
+  const trend=L.st?` The ${L.st>0?'up':'down'}trend has run ${L.age} min; trends that old were still going 15 min later ${AGE.find(a=>L.age<a[0])[1]}% of the time.`:'';
+  if(m<=0){box.className='verdict';box.textContent=`Round over. Mark your ${b.side} bet won or lost in the log.`;return}
+  if(net==null){box.className='verdict';box.textContent=`Your ${b.side} bet (paid ${c2(b.price)}): no buyers to sell to right now. Hold.`;return}
+  const gain=net-paid,beat=net-fairS;
+  box.className='verdict'+(beat>=0.10?' go':'');
+  box.textContent=`Your ${b.side} bet: paid ${c2(b.price)}. Selling now gets ${c2(net)} after fee (${gain>=0?'+':'−'}${c2(Math.abs(gain))}). Holding is worth ${c2(fairS)} by the math. `+
+    (beat>=0.10?`Selling beats the math by ${c2(beat)}, so cashing out is reasonable here, though in the backtest holding still made more on average.`
+              :`Hold: in the backtest, cashing out early made 3 to 9% less per $ than holding to the end.`)+trend}
+
 let cur=null;
 function show(id,v,tag,txt){$(id).textContent=v;$('t_'+id).textContent=txt;$('t_'+id).className='tag '+tag}
 function calc(){
@@ -344,7 +360,7 @@ function calc(){
     $('vd').textContent='Waiting for: '+[[S,'BTC price'],[K,'price to beat (type it under "Use the numbers from my app")'],[u>0&&u<1,'Up price'],[L.sig,'volatility']].filter(x=>!x[0]).map(x=>x[1]).join(', ')+'.';return}
   const p=m<=0?(S>K?1:0):Phi(Math.log(S/K)/(L.sig*Math.sqrt(m)));
   const eu=p-u-fee(u),ed=(1-p)-(1-u)-fee(1-u);
-  cur={p,u};
+  cur={p,u};position(p,m);
   $('fair').innerHTML=(p*100).toFixed(0)+'%<small>Up</small>';
   $('bf').style.width=(p*100)+'%';$('bm').style.left='calc('+(u*100)+'% - 1px)';
   $('eu').textContent=cents(eu);$('eu').className=eu<0?'neg':'';
@@ -366,7 +382,7 @@ let log=[];
 try{log=JSON.parse(localStorage.getItem('btclog')||'[]')}catch(e){}
 const save=()=>{try{localStorage.setItem('btclog',JSON.stringify(log))}catch(e){$('msg').textContent='This browser cannot save. Use Copy log to keep your bets.'}};
 function add(up){if(!cur){$('msg').textContent='Wait for live data first.';return}
-  log.unshift({t:Date.now(),side:up?'Up':'Down',price:up?cur.u:1-cur.u,fair:up?cur.p:1-cur.p,res:null});save();draw();$('msg').textContent='Logged. Mark it won or lost when the round ends.'}
+  log.unshift({t:Date.now(),start:L.start,side:up?'Up':'Down',price:up?cur.u:1-cur.u,fair:up?cur.p:1-cur.p,res:null});save();draw();$('msg').textContent='Logged. Mark it won or lost when the round ends.'}
 $('logUp').addEventListener('click',()=>add(true));
 $('logDn').addEventListener('click',()=>add(false));
 function draw(){
