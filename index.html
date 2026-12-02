@@ -62,6 +62,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
     <p class="note">TradingView's full chart (Coinbase BTC/USD) with all its drawing tools. It can't show this page's markers or lines, so they stay on the chart above.</p>
     <div id="tv" style="height:420px"></div>
   </details>
+  <p class="note" id="lastSig"></p>
   <div class="verdict" id="next">What's next: waiting for chart data…</div>
   <p class="note">Arrows on the chart are moments the tool expected a turn, pointing the way it expected price to go next, with how often that was right within 15 minutes in the past. Pinch or scroll to zoom, drag to move, tap and hold (or hover) to read prices. Candles are 1 minute; the thin line is every-second ticks since you opened the page.</p>
   <div class="legend" id="chLeg"></div>
@@ -81,7 +82,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
     </div>
   </details>
   <p class="note" id="err" role="status"></p>
-  <p class="note">Page version 5 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 6 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -138,7 +139,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 </details>
 </div>
 
-<script src="lwc-4.2.0.js?v=5"></script>
+<script src="lwc-4.2.0.js?v=6"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -302,7 +303,9 @@ function feedCandles(){if(!CH||!L.c)return;const d=L.c.map(r=>({time:r[0]+TZ,ope
   if(!CH.loaded){CH.cs.setData(d);CH.loaded=true;CH.lastC=d.at(-1).time}else for(const x of d)if(x.time>=CH.lastC){CH.cs.update(x);CH.lastC=x.time}
   CH.marks=(typeof turnMarks==='function'?turnMarks(L.c):[]).map(m=>({...m,time:m.time+TZ}));
   const rs=d.some(x=>x.time===L.start+TZ)?[{time:L.start+TZ,position:'aboveBar',color:CH.ink,shape:'square',text:'round',info:'Round start'}]:[];
-  CH.cs.setMarkers(CH.marks.concat(rs).sort((x,y)=>x.time-y.time))}
+  CH.cs.setMarkers(CH.marks.concat(rs).sort((x,y)=>x.time-y.time));
+  const lm=CH.marks.at(-1),ago=lm?Math.round((Date.now()/1e3-(lm.time-TZ))/60):null;
+  $('lastSig').textContent=(lm&&lm.time-TZ>=L.start?'Signal this round: ':'No signal yet this round. ')+(lm?`Last arrow ${ago} min ago (${lm.info.split('.')[0].toLowerCase()}). `:'')+'Arrows come about 2 an hour on average, checked when each minute closes.'}
 function liveTick(){if(!CH||!CH.loaded||!L.px)return;const now=Math.floor(Date.now()/1e3),t=now+TZ;
   if(t>(CH.lastT||0)){CH.tk.update({time:t,value:L.px});CH.lastT=t}
   const m=Math.floor(now/60)*60+TZ;if(m>=CH.lastC){const c=CH.live&&CH.live.time===m?CH.live:{time:m,open:L.px,high:L.px,low:L.px,close:L.px};
