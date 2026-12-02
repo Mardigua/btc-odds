@@ -58,6 +58,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 <div>
   <div class="note" id="tip" hidden></div>
   <div class="fig" id="chartBox" aria-label="Live BTC price chart"></div>
+  <div class="chips" style="margin:4px 0"><button type="button" id="rv">Reset chart view</button><button type="button" id="rl">Jump to now</button></div>
   <div id="act" style="margin:8px 0;padding:14px;border-radius:8px;font:700 20px/1.3 Inter,sans-serif;text-align:center;background:var(--card)">NO TRADE</div>
   <div class="verdict go" id="lastSig">Checking for arrows…</div>
   <details id="tvd"><summary>Open TradingView's own chart</summary>
@@ -83,7 +84,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
     </div>
   </details>
   <p class="note" id="err" role="status"></p>
-  <p class="note">Page version 14 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 15 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -151,7 +152,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 </details>
 </div>
 
-<script src="lwc-4.2.0.js?v=14"></script>
+<script src="lwc-4.2.0.js?v=15"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -336,12 +337,14 @@ function turnMarks(c){const out=[],lr=c.map((r,i)=>i?Math.log(r[4]/c[i-1][4]):0)
     else if(st===1&&pst!==1)k='tu';else if(st===-1&&pst!==-1)k='td';
     if(k){const [d,hr,why]=TURN[k];out.push({time:t,k,position:d==='Up'?'belowBar':'aboveBar',color:d==='Up'?UP:DN,shape:d==='Up'?'arrowUp':'arrowDown',text:hr.toFixed(0)+'%',info:`${why}. Went ${d} next ${hr}% of the time.`})}}
   return out}
+if(CH){$('rv').addEventListener('click',()=>CH.timeScale().fitContent());$('rl').addEventListener('click',()=>CH.timeScale().scrollToRealTime())}
 function setLine(k,v,title,color,style){if(!CH)return;
   if(!v){if(CH.pl[k]){CH.cs.removePriceLine(CH.pl[k]);delete CH.pl[k]}return}
   if(CH.pl[k])CH.pl[k].applyOptions({price:v});else CH.pl[k]=CH.cs.createPriceLine({price:v,color,lineWidth:1,lineStyle:style,axisLabelVisible:true,title})}
 function feedCandles(){if(!CH||!L.c)return;const d=L.c.map(r=>({time:r[0]+TZ,open:r[3],high:r[2],low:r[1],close:r[4]}));
   if(CH.live&&CH.live.time>d.at(-1).time)d.push(CH.live); // keep the tick-built candle until Coinbase catches up
-  CH.cs.setData(d);CH.loaded=true;CH.lastC=d.at(-1).time;
+  const ts=CH.timeScale(),vr=CH.loaded?ts.getVisibleRange():null; // keep the user's zoom when candles refresh
+  CH.cs.setData(d);if(vr)try{ts.setVisibleRange(vr)}catch(e){}CH.loaded=true;CH.lastC=d.at(-1).time;
   CH.marks=(typeof turnMarks==='function'?turnMarks(L.c):[]).map(m=>({...m,time:m.time+TZ}));
   const rs=d.some(x=>x.time===L.start+TZ)?[{time:L.start+TZ,position:'aboveBar',color:CH.ink,shape:'square',text:'round',info:'Round start'}]:[];
   CH.cs.setMarkers(CH.marks.concat(rs).sort((x,y)=>x.time-y.time));
