@@ -60,6 +60,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   <div class="fig" id="chartBox" aria-label="Live BTC price chart"></div>
   <div class="chips" style="margin:4px 0"><button type="button" id="rv">Reset chart view</button><button type="button" id="rl">Jump to now</button></div>
   <div id="act" style="margin:8px 0;padding:14px;border-radius:8px;font:700 20px/1.3 Inter,sans-serif;text-align:center;background:var(--card)">NO TRADE</div>
+  <div id="soldRow" hidden style="margin:0 0 8px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap"><button type="button" class="main" id="soldBtn">I sold</button><label>at <input id="soldPx" inputmode="numeric" size="3" style="width:4em">¢ per share</label></div>
   <div class="verdict go" id="lastSig">Checking for arrows…</div>
   <details id="tvd"><summary>Open TradingView's own chart</summary>
     <p class="note">TradingView's full chart (Coinbase BTC/USD) with all its drawing tools. It can't show this page's markers or lines, so they stay on the chart above.</p>
@@ -84,7 +85,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
     </div>
   </details>
   <p class="note" id="err" role="status"></p>
-  <p class="note">Page version 20 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 21 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -164,7 +165,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 </details>
 </div>
 
-<script src="lwc-4.2.0.js?v=20"></script>
+<script src="lwc-4.2.0.js?v=21"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -374,7 +375,7 @@ function draw2(){const K=num($('o_tg').value)??tgNow()[0];
 // Hold or cash out? exit_test.py on 245-668 real July 2026 bets: selling once the bid reached our fair chance
 // returned 3 to 9 points less per $ than holding (two fees, and it gives up the edge), so the default advice is Hold.
 const bidFor=n=>{for(let b=0.01;b<0.995;b+=0.01)if(b-fee(b)>=n)return b;return null}; // lowest sell price that nets n after the fee
-function position(p,m){L.hold=null;const b=log.find(x=>x.res===null&&x.start===L.start)||(L.auto&&L.auto.start===L.start?L.auto:null),box=$('pos');if(!b){box.hidden=true;return}
+function position(p,m){L.hold=null;const b=log.find(x=>x.res===null&&x.start===L.start)||(L.auto&&L.auto.start===L.start&&!L.auto.done?L.auto:null),box=$('pos');if(!b){box.hidden=true;return}
   const up=b.side==='Up',bid=up?L.upBid:(L.up?1-L.up:null),fairS=up?p:1-p,net=bid?bid-fee(bid):null,paid=b.price+fee(b.price);
   const c2=x=>(x*100).toFixed(0)+'¢';box.hidden=false;
   const trend=L.st?` The ${L.st>0?'up':'down'}trend has run ${L.age} min; trends that old were still going 15 min later ${AGE.find(a=>L.age<a[0])[1]}% of the time.`:'';
@@ -419,7 +420,7 @@ function grades(eu,ed){L.call=null;const act=patternsNow();L.act=act;
   if(!good.length){box.className='verdict';box.textContent=`Grade C · Skip. Active: ${list.map(fmt).join('; ')}. None of these made money against real prices.`;return}
   const mg=good.find(x=>x[0].startsWith('Math gap')); // the 12c price gap leads when present
   if(sides.size>1&&!mg){box.className='verdict';box.textContent=`Signals conflict (graded setups point both ways), so skip. Active: ${list.map(fmt).join('; ')}.`;return}
-  const b=mg||list[0],el=Math.floor((Date.now()/1e3-L.start)/60)+1,rev=/fade|Bollinger|RSI/.test(b[0]);const tim=rev?(el<=5?` Good timing: minute ${el} of 15. In 2 years of history these snap-back setups beat the fair odds most in minutes 1-5.`:` Late entry (minute ${el} of 15): in history these snap-back setups worked best in minutes 1-5, so the edge is smaller now.`):'';L.call={side:b[1]==='D'?'Down':'Up',grade:b[7],name:b[0],ret:b[4],early:rev?el<=5:null};{const ask=L.call.side==='Up'?L.up:(L.upBid?1-L.upBid:null);if(ask&&!(L.auto&&L.auto.start===L.start))L.auto={start:L.start,side:L.call.side,price:ask,t:Date.now(),auto:1,name:b[0]}}list.splice(list.indexOf(b),1);list.unshift(b);const others=list.slice(1).map(fmt).join('; '),call=b[1]==='D'?'SHORT (buy Down)':'LONG (buy Up)';
+  const b=mg||list[0],el=Math.floor((Date.now()/1e3-L.start)/60)+1,rev=/fade|Bollinger|RSI/.test(b[0]);const tim=rev?(el<=5?` Good timing: minute ${el} of 15. In 2 years of history these snap-back setups beat the fair odds most in minutes 1-5.`:` Late entry (minute ${el} of 15): in history these snap-back setups worked best in minutes 1-5, so the edge is smaller now.`):'';L.call={side:b[1]==='D'?'Down':'Up',grade:b[7],name:b[0],ret:b[4],early:rev?el<=5:null};{const ask=L.call.side==='Up'?L.up:(L.upBid?1-L.upBid:null);if(ask&&!(L.auto&&L.auto.start===L.start))L.auto={start:L.start,side:L.call.side,price:ask,t:Date.now(),auto:1,name:b[0],fair:cur?(L.call.side==='Up'?cur.p:1-cur.p):0.5}}list.splice(list.indexOf(b),1);list.unshift(b);const others=list.slice(1).map(fmt).join('; '),call=b[1]==='D'?'SHORT (buy Down)':'LONG (buy Up)';
   box.className='verdict go';box.textContent=`Grade ${b[7]} · ${call}: ${b[0]}. Past: ${b[4]>0?'+':''}${b[4]}% per $ on ${b[3]} real Oct–Nov Polymarket bets (range ${b[5]}% to ${b[6]}%; July ${b[8]>0?'+':''}${b[8]}%).`+(b[9]?` A +5¢ sell showed up in ${b[9][0]}% of past bets, usually within ${Math.max(1,Math.round(b[9][1]))} min, but selling there made ${b[9][2]}% per $ vs ${b[4]>0?'+':''}${b[4]}% for holding, so hold to the end.`:'')+(sides.size>1?' Careful: another graded setup points the other way.':'')+tim+(others?` Also active: ${others}.`:'')+' Not an A: no setup made money when sold before the round ended.'}
 
 // Round recorder: one record per round, a sample every 10 s while the page is open.
@@ -489,16 +490,23 @@ $('ask').addEventListener('click',()=>{const t=id=>($(id)?.textContent||'').trim
   const txt=`I trade Polymarket BTC 15-minute Up/Down rounds with cents and use a fair-odds tool (mardigua.github.io/btc-odds). Its backtest: the market usually prices better than the math, only gaps over 12¢ made money (could be luck), trend signals are near coin flips, holding beat cashing out. Snapshot right now:\n${snap}\n\nMy question: ${$('q').value.trim()||'What do you make of this round?'}`;
   navigator.clipboard?.writeText(txt).catch(()=>{});
   const a=document.createElement('a');a.href='https://claude.ai/new?q='+encodeURIComponent(txt);a.target='_blank';a.rel='noopener';a.click()});
+const pay=b=>b.sold!=null?b.sold-fee(b.sold):b.res?1:0;
 function draw(){
-  $('lg').innerHTML=log.map((b,i)=>`<tr><td>${new Date(b.t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</td><td>${b.side}</td><td class="n">${(b.price*100).toFixed(0)}¢</td><td class="n">${(b.fair*100).toFixed(0)}%</td><td>${b.res===null?`<button type="button" data-i="${i}" data-r="1">Won</button> <button type="button" data-i="${i}" data-r="0">Lost</button>`:(b.res?'Won':'Lost')}</td></tr>`).join('')||'<tr><td colspan="5" class="note">No bets yet.</td></tr>';
+  $('lg').innerHTML=log.map((b,i)=>`<tr><td>${new Date(b.t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</td><td>${b.side}</td><td class="n">${(b.price*100).toFixed(0)}¢</td><td class="n">${(b.fair*100).toFixed(0)}%</td><td>${b.res===null?`<button type="button" data-i="${i}" data-r="1">Won</button> <button type="button" data-i="${i}" data-r="0">Lost</button>`:(b.sold!=null?`Sold ${Math.round(b.sold*100)}¢`:b.res?'Won':'Lost')}</td></tr>`).join('')||'<tr><td colspan="5" class="note">No bets yet.</td></tr>';
   const done=log.filter(b=>b.res!==null),n=done.length;
-  const real=done.reduce((s,b)=>s+(b.res?1:0)-b.price-fee(b.price),0);
+  const real=done.reduce((s,b)=>s+pay(b)-b.price-fee(b.price),0);
   const exp=done.reduce((s,b)=>s+b.fair-b.price-fee(b.price),0);
   const spent=done.reduce((s,b)=>s+b.price+fee(b.price),0);
-  $('st').innerHTML=[['Settled bets',n],['Won',n?Math.round(100*done.filter(b=>b.res).length/n)+'%':'–'],['Real profit per share',n?cents(real):'–'],['Expected by math',n?cents(exp):'–'],['Return per $',spent?((real/spent*100).toFixed(1)+'%'):'–']].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('');
+  $('st').innerHTML=[['Settled bets',n],['Won or sold at a profit',n?Math.round(100*done.filter(b=>pay(b)>b.price+fee(b.price)).length/n)+'%':'–'],['Real profit per share',n?cents(real):'–'],['Expected by math',n?cents(exp):'–'],['Return per $',spent?((real/spent*100).toFixed(1)+'%'):'–']].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('');
 }
 $('lg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;log[+b.dataset.i].res=b.dataset.r==='1';save();draw()});
-$('cp').addEventListener('click',async()=>{const txt='time,side,price,fair,result\n'+log.map(b=>[new Date(b.t).toISOString(),b.side,b.price.toFixed(2),b.fair.toFixed(3),b.res===null?'':b.res?'won':'lost'].join(',')).join('\n');try{await navigator.clipboard.writeText(txt);$('msg').textContent='Copied. Paste it to Claude any time for a review.'}catch(e){$('msg').textContent='Copy was blocked here.'}});
+$('cp').addEventListener('click',async()=>{const txt='time,side,price,fair,result\n'+log.map(b=>[new Date(b.t).toISOString(),b.side,b.price.toFixed(2),b.fair.toFixed(3),b.res===null?'':b.sold!=null?'sold '+b.sold.toFixed(2):b.res?'won':'lost'].join(',')).join('\n');try{await navigator.clipboard.writeText(txt);$('msg').textContent='Copied. Paste it to Claude any time for a review.'}catch(e){$('msg').textContent='Copy was blocked here.'}});
+$('soldBtn').addEventListener('click',()=>{const v=num($('soldPx').value),h=L.hold;if(!h||v==null||v<=0||v>=100){$('soldPx').focus();return}
+  let b=log.find(x=>x.res===null&&x.start===L.start);
+  if(!b&&L.auto&&L.auto.start===L.start){b={t:L.auto.t,start:L.start,side:L.auto.side,price:L.auto.price,fair:L.auto.fair,res:null};log.unshift(b)}
+  if(!b)return;b.sold=v/100;b.res=pay(b)>b.price+fee(b.price);if(L.auto&&L.auto.start===L.start)L.auto.done=1;
+  const r=R[R.length-1];if(r&&r.s===L.start){r.sold={side:b.side,paid:b.price,sold:b.sold,sec:Math.round(Date.now()/1e3-L.start)};rsave()}
+  save();draw();L.hold=null;$('soldPx').value='';$('msg').textContent=`Saved: sold ${b.side} at ${v}¢ (paid ${Math.round(b.price*100)}¢). Tracking stopped for this round.`;banner()});
 let armed=false;
 $('clr').addEventListener('click',()=>{if(!armed){armed=true;$('clr').textContent='Tap again to clear';setTimeout(()=>{armed=false;$('clr').textContent='Clear log'},3000);return}log=[];save();draw();armed=false;$('clr').textContent='Clear log'});
 
@@ -508,10 +516,11 @@ async function loop(){
   else if(!L.tokens&&tick%6===0)await round(); // retry a missing round every ~30s
   await Promise.all([price(),book(),tick%3===0?candles():null]);tick++;calc();draw2();
 }
-draw();loop();setInterval(loop,5000);function banner(){const a=$('act'),h=L.hold,c=L.call,c2=x=>Math.round(x*100)+'¢';
+draw();loop();setInterval(loop,5000);function banner(){const a=$('act'),h=L.hold,c=L.call,c2=x=>Math.round(x*100)+'¢';$('soldRow').hidden=!h;$('soldRow').style.display=$('soldRow').hidden?'none':'flex';if(h&&h.bid&&document.activeElement!==$('soldPx'))$('soldPx').value=Math.round(h.bid*100);
   if(h){a.style.background=h.sell?'#f0a500':h.fresh?(h.side==='Up'?UP:DN):'var(--teal)';a.style.color=h.sell?'#000':'#fff';a.style.fontSize=h.sell?'1.25em':'';a.textContent=h.sell==='tp'?`SELL YOUR ${h.side.toUpperCase()} NOW · TAKE PROFIT · sell gets ${c2(h.net)}, math says it's worth ${c2(h.fairS)}`:h.sell==='cl'?`SELL YOUR ${h.side.toUpperCase()} NOW · CUT THE LOSS · sell gets ${c2(h.net)}, math says it's only worth ${c2(h.fairS)}`:(h.fresh?`BUY ${h.side.toUpperCase()} NOW at about ${c2(h.paid)}. `:`HOLD YOUR ${h.side.toUpperCase()} (bought ~${c2(h.paid)}, sells for ${c2(h.bid)} now). `)+
       `SELL PLAN: `+(h.tpAt?`sell for profit if the ${h.side} sell price reaches ${c2(h.tpAt)}. `:'no early profit sell: the math expects it to win. ')+
       (h.clAt?`It's losing: cut it if you can still sell at ${c2(h.clAt)} or more. `:'')+`Otherwise hold to the end (best in the backtest).`;return}
+  const sd=log.find(x=>x.start===L.start&&x.sold!=null);if(sd){a.style.background='var(--card)';a.style.color='';a.style.fontSize='';a.textContent=`SOLD your ${sd.side} at ${Math.round(sd.sold*100)}¢ · done for this round, wait for the next one`;return}
   if(c){a.style.background=c.side==='Up'?UP:DN;a.style.color='#fff';a.textContent=`BUY ${c.side.toUpperCase()} · Grade ${c.grade} (${c.name})${c.early===true?' · good timing (first 5 min)':c.early===false?' · late, weaker edge':''}. Cents only.`;return}
   a.style.background='var(--card)';a.style.color='';a.textContent='NO TRADE · nothing graded B or better right now'}
 setInterval(()=>{const nowS=Date.now()/1e3;banner();if(L.start&&Math.floor(nowS/900)*900!==L.start)round();if(!L.startRec&&L.start&&nowS>=L.start&&nowS<L.start+5){const [v,src]=pxNow();if(v)L.startRec=[src==='Chainlink'?v:v+(L.cl&&L.px?L.cl-L.px:0),src==='Chainlink'?'Chainlink':'approx']}
