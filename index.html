@@ -82,7 +82,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
     </div>
   </details>
   <p class="note" id="err" role="status"></p>
-  <p class="note">Page version 12 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 13 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -94,6 +94,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
     <div>Buy Down: edge per $1 share<b id="ed">–</b></div>
   </div>
   <div class="verdict" id="vd">Loading live prices…</div>
+  <div class="verdict" id="grade">Grading setups…</div>
   <div class="verdict" id="pos" hidden></div>
   <div class="chips" style="margin-top:14px"><button type="button" class="main" id="logUp">Log an Up bet</button><button type="button" class="main" id="logDn">Log a Down bet</button></div>
   <label class="fact" style="margin-top:16px;display:block">Ask Claude about this round<textarea id="q" rows="2" style="font:16px Inter,sans-serif;width:100%;margin-top:4px;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)" placeholder="e.g. Should I worry about the resistance line?"></textarea></label>
@@ -140,12 +141,16 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 <tr><td>Betting the big gap only in the last 1 to 5 minutes</td><td>No better than any minute: −7% to +11% per $, all within luck (89 to 398 bets)</td></tr>
 <tr><td>Betting only when the gap was over 12¢</td><td>+9 to +10% per $ on ~260 bets, but could be luck (range −5% to +25%)</td></tr>
 </tbody></table></div>
+<details><summary>All setup grades</summary>
+<p class="note">Profit per $1 after fees when bought at the real Polymarket price the first time each setup fired in a round (679 rounds, July 2026), plus how often price moved that way over 15 minutes in 2 years of history. With this many setups tested, one or two can look good by pure luck. That is why an A also needs a range that stays above zero and real history behind it. None has earned one.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Setup</th><th>Side</th><th class="n">History right</th><th class="n">Real bets</th><th class="n">Per $</th><th>Grade</th></tr></thead><tbody id="gt"></tbody></table></div>
+</details>
 <details><summary>Limits of this tool</summary>
 <p class="note">BTC price comes from Chainlink BTC/USD via Polymarket's live feed (Coinbase as backup); the chart and volatility use Coinbase, which can sit $10 to $40 away from Chainlink. The Up price is the cheapest ask on Polymarket's main order book, and the price to beat comes from Polymarket when it publishes one, otherwise from Coinbase at the round's start (marked "approx"). Polymarket settles on a Chainlink 60-second average, which can differ by a few dollars. Fees are estimated at 7% × price × (1 − price) per share. The 12¢ rule is a hypothesis to test with cents, not a proven edge. Nothing here is financial advice.</p>
 </details>
 </div>
 
-<script src="lwc-4.2.0.js?v=12"></script>
+<script src="lwc-4.2.0.js?v=13"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -236,6 +241,16 @@ const G={
  'ask':['Ask (Up price)','The cheapest price someone is selling an Up share for right now. A share pays $1 if Up wins.'],
  'fee':['Fee','Polymarket\'s trading fee, estimated here as 7% × price × (1 − price) per share. It is largest near 50¢.'],
  'hit':['Hit rate','How often a signal was right in the past. 50% is a coin flip; the range in brackets is how sure we are given the sample size.'],
+ 'grade':['Grade','How much a setup made per $1 after fees when bought at real Polymarket prices (679 July 2026 rounds). A: +10% or more and clearly not luck. B: +3% or more on 30+ bets and it also moved price the right way in 2 years of history, but could still be luck. C: skip.'],
+ 'short':['Short','Betting price goes down. On Polymarket that means buying Down shares.'],
+ 'engulf':['Engulfing candle','A candle whose body fully covers the previous one in the other colour, after a short move. Bullish = green covers red; bearish = red covers green.'],
+ 'hammer':['Hammer / hanging man','Small body at the top, long lower wick. After a dip it is a hammer (bullish); after a rise it is a hanging man (bearish).'],
+ 'star':['Shooting star / inverted hammer','Small body at the bottom, long upper wick. After a rise it is a shooting star (bearish); after a dip an inverted hammer (bullish).'],
+ 'mstar':['Morning star / evening star','Three candles: a big one, a tiny indecision candle (doji), then a big one the other way. Morning star turns up, evening star turns down.'],
+ 'soldiers':['Three white soldiers / three black crows','Three big candles in a row the same colour, each closing further on. Read as strong momentum.'],
+ 'marubozu':['Marubozu','A big candle with almost no wicks: one side was in control for the whole minute.'],
+ 'doji':['Doji','A candle with almost no body: buyers and sellers ended even, a sign of indecision.'],
+ 'whale':['Whale spike','A minute with over 5 times normal volume and a very large move, usually one big trader. On BTC these tended to partly reverse.'],
  'backtest':['Backtesting','Testing an idea on past data before risking money on it.']};
 const T=(k,txt)=>`<button type="button" class="term" data-k="${k}">${txt||G[k][0]}</button>`;
 $('gl').innerHTML=Object.entries(G).map(([k,[n,d]])=>`<details id="g-${k}"><summary>${n}</summary><p>${d}</p></details>`).join('');
@@ -271,7 +286,7 @@ function chart(){const c=L.c;if(!c||c.length<200)return;
    row(px>bm+2*bs?'bbh':'bbl',T('bollinger'),px>bm+2*bs?'Above upper band':px<bm-2*bs?'Below lower band':'Inside bands',px>bm+2*bs||px<bm-2*bs),
    row(gc?'gc':'dc',T('golden')+' / '+T('death'),gc?'Golden cross':dc?'Death cross':'No recent cross',gc||dc),
    row(hist>0?'mp':'mn',T('macd'),hist>0?'Positive':'Negative',true)].join('');
-  L.res=res;L.sup=sup;L.st=st;L.age=age;draw2();
+  L.res=res;L.sup=sup;L.st=st;L.age=age;L.rsi=rsi;L.bbH=bm+2*bs;L.bbL=bm-2*bs;draw2();
   const why=[];const add=(k,txt)=>{const [h,d]=HIT[k];why.push([d,h,txt])};
   if(rsi>70)add('ob','RSI '+rsi.toFixed(0)+' is overbought');if(rsi<30)add('os','RSI '+rsi.toFixed(0)+' is oversold');
   if(px>bm+2*bs)add('bbh','price is above the upper Bollinger band');if(px<bm-2*bs)add('bbl','price is below the lower Bollinger band');
@@ -354,6 +369,42 @@ function position(p,m){const b=log.find(x=>x.res===null&&x.start===L.start),box=
     (beat>=0.10?`Selling beats the math by ${c2(beat)}, so cashing out is reasonable here, though in the backtest holding still made more on average.`
               :`Hold: in the backtest, cashing out early made 3 to 9% less per $ than holding to the end.`)+trend}
 
+const GR={"Bullish engulfing": ["U", 49.5, 58, -6.4, -24, 12, "C"], "Bearish engulfing": ["D", 49.9, 80, 20.9, 5, 36, "C"], "Hammer": ["U", 52.1, 8, 80.1, -31, 193, "C"], "Inverted hammer": ["U", 50.9, 1, -100.0, -100, -100, "C"], "Shooting star": ["D", 52.2, 15, -15.4, -80, 51, "C"], "Hanging man": ["D", 54.7, 7, 25.9, -17, 54, "C"], "Morning star": ["U", 50.7, 3, -17.3, -115, 52, "C"], "Evening star": ["D", 49.5, 3, -22.7, -108, 53, "C"], "Three white soldiers": ["U", 44.5, 2, 13.3, 12, 15, "C"], "Three black crows": ["D", 46.9, 1, -100.0, -100, -100, "C"], "Big green candle (marubozu)": ["U", 47.1, 31, 6.2, -8, 20, "C"], "Big red candle (marubozu)": ["D", 45.7, 28, -11.6, -34, 9, "C"], "Whale sell spike (fade)": ["U", 55.6, 30, 10.1, -48, 75, "B"], "Whale buy spike (fade)": ["D", 53.8, 30, -15.0, -78, 58, "C"], "RSI over 70 (overbought)": ["D", 54.7, 44, 1.3, -30, 33, "C"], "RSI under 30 (oversold)": ["U", 53.7, 48, -11.2, -39, 18, "C"], "Above upper Bollinger band": ["D", 54.7, 90, 26.5, -5, 58, "B"], "Below lower Bollinger band": ["U", 54.2, 100, -11.6, -35, 13, "C"], "Just under resistance": ["D", 51.7, 199, 0.6, -13, 15, "C"], "Just above support": ["U", 50.7, 235, -7.4, -20, 5, "C"], "Breakout above resistance (fade)": ["D", 54.4, 92, 16.1, -9, 42, "B"], "Breakdown below support (fade)": ["U", 54.1, 123, -5.8, -25, 14, "C"], "Math gap over 3c (Up)": ["U", null, 441, -3.0, -13, 7, "C"], "Math gap over 3c (Down/short)": ["D", null, 447, -3.0, -12, 6, "C"], "Math gap over 8c (Up)": ["U", null, 198, -4.4, -20, 13, "C"], "Math gap over 8c (Down/short)": ["D", null, 222, 1.1, -14, 17, "C"], "Math gap over 12c (Up)": ["U", null, 99, 10.4, -14, 36, "B"], "Math gap over 12c (Down/short)": ["D", null, 102, 6.3, -15, 29, "B"]}; // [side, history hit %, real bets, return %/$, low, high, grade] from grades.py
+$('gt').innerHTML=Object.entries(GR).sort((a,b)=>({A:3,B:2,C:1}[b[1][6]]-{A:3,B:2,C:1}[a[1][6]])||b[1][3]-a[1][3]).map(([n,r])=>`<tr><td>${n}</td><td>${r[0]==='D'?'Short (Down)':'Long (Up)'}</td><td class="n">${r[1]==null?'–':r[1]+'%'}</td><td class="n">${r[2]}</td><td class="n">${r[3]>0?'+':''}${r[3]}%</td><td>${r[6]}</td></tr>`).join('');
+function patternsNow(){const c=L.c;if(!c||c.length<130)return[];const i=c.length-2,r=k=>c[i-k]; // last completed minute
+  const O=k=>r(k)[3],C=k=>r(k)[4],H=k=>r(k)[2],Lo=k=>r(k)[1],V=k=>r(k)[5];
+  const lr=c.slice(i-60,i+1).map((x,j,a)=>j?Math.log(x[4]/a[j-1][4]):0).slice(1),sg=sd(lr),vm=c.slice(i-59,i+1).map(x=>x[5]).sort((a,b)=>a-b)[30];
+  const body=k=>Math.abs(C(k)-O(k)),rng=k=>H(k)-Lo(k)+1e-9,big=k=>body(k)>1.5*sg*C(k),g=k=>C(k)>O(k),rd=k=>C(k)<O(k);
+  const up=H(0)-Math.max(O(0),C(0)),lw=Math.min(O(0),C(0))-Lo(0),p3=C(1)/C(4)-1,doji=k=>body(k)<0.1*rng(k),out=[];
+  if(g(0)&&rd(1)&&C(0)>=O(1)&&O(0)<=C(1)&&big(0)&&p3<0)out.push('Bullish engulfing');
+  if(rd(0)&&g(1)&&C(0)<=O(1)&&O(0)>=C(1)&&big(0)&&p3>0)out.push('Bearish engulfing');
+  const longLow=lw>2*body(0)&&up<body(0)&&rng(0)>2*sg*C(0),longUp=up>2*body(0)&&lw<body(0)&&rng(0)>2*sg*C(0);
+  if(longLow&&p3<0)out.push('Hammer');if(longLow&&p3>0)out.push('Hanging man');
+  if(longUp&&p3<0)out.push('Inverted hammer');if(longUp&&p3>0)out.push('Shooting star');
+  if(rd(2)&&big(2)&&doji(1)&&g(0)&&big(0)&&C(0)>(O(2)+C(2))/2)out.push('Morning star');
+  if(g(2)&&big(2)&&doji(1)&&rd(0)&&big(0)&&C(0)<(O(2)+C(2))/2)out.push('Evening star');
+  if(g(0)&&g(1)&&g(2)&&big(0)&&big(1)&&big(2)&&C(0)>C(1)&&C(1)>C(2))out.push('Three white soldiers');
+  if(rd(0)&&rd(1)&&rd(2)&&big(0)&&big(1)&&big(2)&&C(0)<C(1)&&C(1)<C(2))out.push('Three black crows');
+  if(body(0)>0.9*rng(0)&&body(0)>3*sg*C(0))out.push(g(0)?'Big green candle (marubozu)':'Big red candle (marubozu)');
+  if(V(0)>5*vm&&Math.abs(Math.log(C(0)/C(1)))>3*sg)out.push(g(0)?'Whale buy spike (fade)':'Whale sell spike (fade)');
+  const px=C(0);
+  if(L.rsi>70)out.push('RSI over 70 (overbought)');if(L.rsi<30)out.push('RSI under 30 (oversold)');
+  if(px>L.bbH)out.push('Above upper Bollinger band');if(px<L.bbL)out.push('Below lower Bollinger band');
+  if(L.res&&px<L.res&&(L.res-px)/px<0.001)out.push('Just under resistance');if(L.sup&&px>L.sup&&(px-L.sup)/px<0.001)out.push('Just above support');
+  if(L.res&&px>L.res)out.push('Breakout above resistance (fade)');if(L.sup&&px<L.sup)out.push('Breakdown below support (fade)');
+  return out}
+function grades(eu,ed){const act=patternsNow();
+  for(const [e,sd_] of [[eu,'Up'],[ed,'Down/short']])for(const gp of [12,8,3])if(e!=null&&e>=gp/100){act.push(`Math gap over ${gp}c (${sd_})`);break}
+  const box=$('grade'),list=act.filter(n=>GR[n]).map(n=>[n,...GR[n]]),rank={A:3,B:2,C:1};
+  if(!list.length){box.className='verdict';box.textContent='Grade C · Skip. No setup is active right now.';return}
+  list.sort((a,b)=>rank[b[7]]-rank[a[7]]||b[4]-a[4]);
+  const good=list.filter(x=>x[7]!=='C'),sides=new Set(good.map(x=>x[1])),fmt=x=>`${x[0]} (${x[7]}: ${x[4]>0?'+':''}${x[4]}% per $ on ${x[3]} real bets)`;
+  if(!good.length){box.className='verdict';box.textContent=`Grade C · Skip. Active: ${list.map(fmt).join('; ')}. None of these made money against real prices.`;return}
+  const mg=good.find(x=>x[0].startsWith('Math gap')); // the 12c price gap leads when present
+  if(sides.size>1&&!mg){box.className='verdict';box.textContent=`Signals conflict (graded setups point both ways), so skip. Active: ${list.map(fmt).join('; ')}.`;return}
+  const b=mg||list[0];list.splice(list.indexOf(b),1);list.unshift(b);const others=list.slice(1).map(fmt).join('; '),call=b[1]==='D'?'SHORT (buy Down)':'LONG (buy Up)';
+  box.className='verdict go';box.textContent=`Grade ${b[7]} · ${call}: ${b[0]}. Past: ${b[4]>0?'+':''}${b[4]}% per $ on ${b[3]} real Polymarket bets (range ${b[5]}% to ${b[6]}%, so it could be luck).`+(sides.size>1?' Careful: another graded setup points the other way.':'')+(others?` Also active: ${others}.`:'')+' No setup has earned an A yet.'}
+
 let cur=null;
 function show(id,v,tag,txt){$(id).textContent=v;$('t_'+id).textContent=txt;$('t_'+id).className='tag '+tag}
 function calc(){
@@ -365,7 +416,7 @@ function calc(){
   $('mn').textContent=Math.floor(m)+':'+String(Math.floor(m%1*60)).padStart(2,'0');
   $('vl').textContent=L.sig&&S?(L.sig*Math.sqrt(15)*100).toFixed(2)+'% ($'+Math.round(S*L.sig*Math.sqrt(15))+')':'–';
   if(!(S&&K&&u>0&&u<1&&L.sig)){$('fair').textContent='–';$('eu').textContent=$('ed').textContent='–';$('bf').style.width='0';cur=null;$('vd').className='verdict';
-    $('vd').textContent='Waiting for: '+[[S,'BTC price'],[K,'price to beat (type it under "Use the numbers from my app")'],[u>0&&u<1,'Up price'],[L.sig,'volatility']].filter(x=>!x[0]).map(x=>x[1]).join(', ')+'.';return}
+    grades(null,null);$('vd').textContent='Waiting for: '+[[S,'BTC price'],[K,'price to beat (type it under "Use the numbers from my app")'],[u>0&&u<1,'Up price'],[L.sig,'volatility']].filter(x=>!x[0]).map(x=>x[1]).join(', ')+'.';return}
   const p=m<=0?(S>K?1:0):Phi(Math.log(S/K)/(L.sig*Math.sqrt(m)));
   const eu=p-u-fee(u),ed=(1-p)-(1-u)-fee(1-u);
   cur={p,u};position(p,m);
@@ -373,6 +424,7 @@ function calc(){
   $('bf').style.width=(p*100)+'%';$('bm').style.left='calc('+(u*100)+'% - 1px)';
   $('eu').textContent=cents(eu);$('eu').className=eu<0?'neg':'';
   $('ed').textContent=cents(ed);$('ed').className=ed<0?'neg':'';
+  grades(eu,ed);
   const best=Math.max(eu,ed),side=eu>ed?'Up':'Down',v=$('vd');
   if(m<1){v.className='verdict';v.textContent='Under a minute left: prices move too fast to trust. Skip.'}
   else if(best>=0.12){v.className='verdict go';v.textContent=`Big gap: ${side} looks underpriced by ${(best*100).toFixed(0)}¢. This is the only zone the backtest liked, and it may still be luck. Check your app's price matches, bet cents only, and log it.`}
