@@ -41,7 +41,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .scroll{overflow-x:auto}
 details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600;min-height:44px;display:flex;align-items:center}
 .note{font-size:13px;color:var(--mute)}
-.fig{position:relative;height:clamp(220px,55vw,320px);margin-bottom:8px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig{position:relative;height:clamp(260px,70vw,380px);margin-bottom:4px}
+#tip{min-height:40px;font-variant-numeric:tabular-nums;color:var(--ink)}
 .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:4px}
 .term{all:unset;cursor:pointer;color:var(--teal);text-decoration:underline dotted;text-underline-offset:3px;font-weight:600}
 .term:focus-visible{outline:3px solid var(--teal)}
@@ -52,10 +53,13 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 </style></head><body>
 <div class="band">
 <h1>Is this Up/Down price fair?</h1>
-<p class="sub">Live BTC 15-minute round. Prices come from Coinbase and Polymarket every few seconds. Most of the time the honest answer is skip.</p>
+<p class="sub">Live BTC 15-minute round. BTC price updates every second from Coinbase; Polymarket prices every 5 seconds. Most of the time the honest answer is skip.</p>
 <div class="grid">
 <div>
-  <div class="fig" id="chartBox"><svg id="ch" role="img" aria-label="Live BTC price chart for the last 2 hours"></svg></div>
+  <div class="note" id="tip" hidden></div>
+  <div class="fig" id="chartBox" aria-label="Live BTC price chart"></div>
+  <div class="verdict" id="next">What's next: waiting for chart data…</div>
+  <p class="note">Arrows on the chart are moments the tool expected a turn, pointing the way it expected price to go next, with how often that was right within 15 minutes in the past. Pinch or scroll to zoom, drag to move, tap and hold (or hover) to read prices. Candles are 1 minute; the thin line is every-second ticks since you opened the page.</p>
   <div class="legend" id="chLeg"></div>
   <div class="facts">
     <div class="fact">BTC now <span class="tag" id="t_px"></span><b id="px">–</b></div>
@@ -129,6 +133,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 </details>
 </div>
 
+<script src="lwc-4.2.0.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -144,13 +149,20 @@ const L={px:null,tg:null,tgApprox:false,up:null,sig:null,start:0,tokens:null};
 const errs={};
 const setErr=(k,m)=>{if(m)errs[k]=m;else delete errs[k];$('err').textContent=Object.values(errs).join(' ')};
 
-async function price(){try{L.px=+(await getJ(CB+'/ticker')).price;setErr('px')}catch(e){setErr('px','Coinbase price not loading.')}}
+L.ticks=[];L.wsAt=0;
+function ws(){ // Coinbase live ticker; polling below covers us if it drops
+  let w;try{w=new WebSocket('wss://ws-feed.exchange.coinbase.com')}catch(e){return}
+  w.onopen=()=>w.send(JSON.stringify({type:'subscribe',product_ids:['BTC-USD'],channels:['ticker']}));
+  w.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='ticker'&&+m.price>0){L.px=+m.price;L.wsAt=Date.now();setErr('px')}};
+  w.onclose=()=>setTimeout(ws,3000)}
+ws();
+async function price(){if(Date.now()-L.wsAt<5000)return;try{L.px=+(await getJ(CB+'/ticker')).price;setErr('px')}catch(e){setErr('px','Coinbase price not loading.')}}
 async function candles(){ // rows: [time, low, high, open, close, volume], newest first
   try{const c=await getJ(CB+'/candles?granularity=60');
     const closes=c.slice(0,61).map(r=>r[4]).reverse(),lr=closes.slice(1).map((v,i)=>Math.log(v/closes[i]));
     const m=lr.reduce((a,b)=>a+b,0)/lr.length;L.sig=Math.sqrt(lr.reduce((a,b)=>a+(b-m)**2,0)/(lr.length-1));
     if(!L.tg||L.tgApprox){const row=c.find(r=>r[0]===L.start);if(row){L.tg=row[3];L.tgApprox=true}}
-    L.c=c.slice().reverse();chart();setErr('cd')}catch(e){setErr('cd','Coinbase history not loading, so volatility is unknown.')}}
+    L.c=c.slice().reverse();feedCandles();chart();setErr('cd')}catch(e){setErr('cd','Coinbase history not loading, so volatility is unknown.')}}
 async function round(){
   const ns=Math.floor(Date.now()/9e5)*900;if(ns!==L.start){$('o_tg').value='';$('o_up').value=''}
   L.start=ns;L.tg=null;L.tgApprox=false;L.up=null;L.tokens=null;
@@ -230,31 +242,70 @@ function chart(){const c=L.c;if(!c||c.length<200)return;
    row(gc?'gc':'dc',T('golden')+' / '+T('death'),gc?'Golden cross':dc?'Death cross':'No recent cross',gc||dc),
    row(hist>0?'mp':'mn',T('macd'),hist>0?'Positive':'Negative',true)].join('');
   L.res=res;L.sup=sup;L.st=st;draw2();
+  const why=[];const add=(k,txt)=>{const [h,d]=HIT[k];why.push([d,h,txt])};
+  if(rsi>70)add('ob','RSI '+rsi.toFixed(0)+' is overbought');if(rsi<30)add('os','RSI '+rsi.toFixed(0)+' is oversold');
+  if(px>bm+2*bs)add('bbh','price is above the upper Bollinger band');if(px<bm-2*bs)add('bbl','price is below the lower Bollinger band');
+  if(px<res&&(res-px)/px<0.001)add('nr','price is just under resistance');if(px>sup&&(px-sup)/px<0.001)add('ns','price is just above support');
+  for(const m of (CH?CH.marks:[]).filter(m=>m.time-TZ>=c[i][0]-300)){const [d,h,w]=TURN[m.k];why.push([d,h,w.split('.')[0].toLowerCase()+' in the last 5 minutes'])}
+  const nx=$('next');
+  if(!why.length){nx.className='verdict';nx.textContent="What's next: no lean. Nothing on the chart right now has beaten a coin flip in the past."}
+  else{why.sort((a,b)=>b[1]-a[1]);const [d,h]=why[0],agree=why.filter(w=>w[0]===d).length,against=why.length-agree;
+    nx.className='verdict go';nx.textContent=`What's next (15 min): leans ${d}, about ${Math.round(h)}% in the past. Why: ${why.filter(w=>w[0]===d).map(w=>w[2]).join('; ')}.`+(against?` ${against} signal${against>1?'s':''} point the other way.`:'')+' Polymarket usually prices this in already, so check the edge above before betting.'}
   const e=$('trendEnd');
   if(st===0)e.innerHTML=`No trend right now (${T('sideways')}). Past trends on this definition lasted a median of 9 minutes, and 90% were over within 30.`;
   else{const [,on,more]=AGE.find(a=>age<a[0]);e.innerHTML=`When will it stop? This ${st>0?'uptrend':'downtrend'} has lasted ${age} min. In the past, trends this old were still going 15 minutes later ${on}% of the time, with a median of ${more} more minutes. That is a rough average, not a prediction for this one. Watch for a ${T('reversal')}.`}
 }
 
-function draw2(){const c=L.c,svg=$('ch');if(!c||c.length<130)return;
-  const W=svg.clientWidth,H=svg.clientHeight,pad={l:4,r:62,t:10,b:20};
-  const pts=c.slice(-120).map(r=>[r[0],r[4]]);if(L.px)pts.push([Date.now()/1e3,L.px]);
-  const K=num($('o_tg').value)??L.tg,lines=[[L.res,'Resistance','var(--bad)'],[L.sup,'Support','var(--teal)'],[K,'To beat','var(--ink)']].filter(x=>x[0]);
-  const ys=pts.map(p=>p[1]).concat(lines.map(x=>x[0])),lo=Math.min(...ys),hi=Math.max(...ys),sp=(hi-lo)||1;
-  const t0=pts[0][0],t1=Math.max(L.start+900,pts.at(-1)[0]);
-  const X=t=>pad.l+(t-t0)/(t1-t0)*(W-pad.l-pad.r),Y=v=>pad.t+(hi-v)/sp*(H-pad.t-pad.b);
-  const col=L.st===1?'var(--teal)':L.st===-1?'var(--bad)':'var(--mute)';
+// Chart: TradingView Lightweight Charts (vendored, Apache-2.0). Times shifted so the axis shows local time.
+const LC=window.LightweightCharts,TZ=-new Date().getTimezoneOffset()*60,UP='#1f9d8a',DN='#d1543a';
+let CH=null;
+if(LC){const cs=getComputedStyle(document.body);
+  CH=LC.createChart($('chartBox'),{autoSize:true,layout:{background:{color:cs.backgroundColor},textColor:cs.color,fontFamily:'Inter,sans-serif'},
+    grid:{vertLines:{visible:false},horzLines:{color:'rgba(128,128,128,.15)'}},timeScale:{timeVisible:true,secondsVisible:true,rightOffset:4},crosshair:{mode:0}});
+  CH.cs=CH.addCandlestickSeries({upColor:UP,downColor:DN,borderVisible:false,wickUpColor:UP,wickDownColor:DN,priceLineVisible:false});
+  CH.tk=CH.addLineSeries({color:cs.color,lineWidth:1,priceLineVisible:false,lastValueVisible:true});
+  CH.pl={};CH.ink=cs.color;CH.marks=[];
+  CH.subscribeCrosshairMove(pr=>{const tip=$('tip');if(!pr.time||!pr.point){tip.hidden=true;return}
+    const c=pr.seriesData.get(CH.cs),k=pr.seriesData.get(CH.tk),v=k?k.value:c?c.close:null;if(v==null){tip.hidden=true;return}
+    const f=x=>x?'$'+x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'–',K=num($('o_tg').value)??L.tg;
+    const mk=CH.marks.find(m=>m.time===pr.time);
+    tip.hidden=false;tip.textContent=[new Date((pr.time-TZ)*1e3).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'}),
+      'BTC '+f(v)+(c&&!k?` (open ${f(c.open)}, high ${f(c.high)}, low ${f(c.low)})`:''),
+      'To beat '+f(K)+(K?` (${v>=K?'+':'−'}$${Math.abs(v-K).toFixed(2)})`:''),'Resistance '+f(L.res),'Support '+f(L.sup)].concat(mk?[mk.info]:[]).join(' · ')});
+}else{$('chartBox').hidden=true;setErr('lc','Chart library did not load.')}
+// Turn markers. Rules and past 15-min hit rates from turns.py (998,661 minutes, Jan 2025 - Dec 2026).
+// Engulfing patterns tested at 50% (coin flip), so they are not marked.
+const TURN={wb:['Down',54.1,'Whale buy spike: huge volume and a big green candle. These usually gave some back'],
+  ws:['Up',55.8,'Whale sell spike: huge volume and a big red candle. These usually bounced'],
+  hm:['Up',52.1,'Hammer after a dip'],ss:['Down',52.2,'Shooting star after a rise'],
+  tu:['Down',52.3,'New uptrend started. On 15 minutes these slightly faded'],td:['Up',52.7,'New downtrend started. On 15 minutes these slightly bounced']};
+function turnMarks(c){const out=[],lr=c.map((r,i)=>i?Math.log(r[4]/c[i-1][4]):0);
+  for(let i=120;i<c.length-1;i++){ // skip the minute still forming
+    const [t,l,h,o,cl,v]=c[i],sg=sd(lr.slice(i-59,i+1)),vm=c.slice(i-59,i+1).map(r=>r[5]).sort((a,b)=>a-b)[30];
+    const body=Math.abs(cl-o),rng=h-l,up=h-Math.max(o,cl),lo=Math.min(o,cl)-l,p3=c[i-1][4]/c[i-4][4]-1;
+    const st=stateAt(c,i),pst=stateAt(c,i-1);let k=null;
+    if(v>5*vm&&Math.abs(lr[i])>3*sg)k=cl>o?'wb':'ws';
+    else if(lo>2*body&&up<body&&rng>2*sg*cl&&p3<0)k='hm';
+    else if(up>2*body&&lo<body&&rng>2*sg*cl&&p3>0)k='ss';
+    else if(st===1&&pst!==1)k='tu';else if(st===-1&&pst!==-1)k='td';
+    if(k){const [d,hr,why]=TURN[k];out.push({time:t,k,position:d==='Up'?'belowBar':'aboveBar',color:d==='Up'?UP:DN,shape:d==='Up'?'arrowUp':'arrowDown',text:hr.toFixed(0)+'%',info:`${why}. Went ${d} next ${hr}% of the time.`})}}
+  return out}
+function setLine(k,v,title,color,style){if(!CH)return;
+  if(!v){if(CH.pl[k]){CH.cs.removePriceLine(CH.pl[k]);delete CH.pl[k]}return}
+  if(CH.pl[k])CH.pl[k].applyOptions({price:v});else CH.pl[k]=CH.cs.createPriceLine({price:v,color,lineWidth:1,lineStyle:style,axisLabelVisible:true,title})}
+function feedCandles(){if(!CH||!L.c)return;const d=L.c.map(r=>({time:r[0]+TZ,open:r[3],high:r[2],low:r[1],close:r[4]}));
+  if(!CH.loaded){CH.cs.setData(d);CH.loaded=true;CH.lastC=d.at(-1).time}else for(const x of d)if(x.time>=CH.lastC){CH.cs.update(x);CH.lastC=x.time}
+  CH.marks=(typeof turnMarks==='function'?turnMarks(L.c):[]).map(m=>({...m,time:m.time+TZ}));
+  const rs=d.some(x=>x.time===L.start+TZ)?[{time:L.start+TZ,position:'aboveBar',color:CH.ink,shape:'square',text:'round',info:'Round start'}]:[];
+  CH.cs.setMarkers(CH.marks.concat(rs).sort((x,y)=>x.time-y.time))}
+function liveTick(){if(!CH||!CH.loaded||!L.px)return;const now=Math.floor(Date.now()/1e3),t=now+TZ;
+  if(t>(CH.lastT||0)){CH.tk.update({time:t,value:L.px});CH.lastT=t}
+  const m=Math.floor(now/60)*60+TZ;if(m>=CH.lastC){const c=CH.live&&CH.live.time===m?CH.live:{time:m,open:L.px,high:L.px,low:L.px,close:L.px};
+    c.high=Math.max(c.high,L.px);c.low=Math.min(c.low,L.px);c.close=L.px;CH.live=c;CH.cs.update(c);CH.lastC=m}}
+function draw2(){const K=num($('o_tg').value)??L.tg;
+  setLine('tg',K,'To beat',CH?CH.ink:'',0);setLine('res',L.res,'Resistance',DN,2);setLine('sup',L.sup,'Support',UP,2);
   const fmt=v=>'$'+Math.round(v).toLocaleString('en-US');
-  let o=`<rect x="${X(L.start)}" y="${pad.t}" width="${X(L.start+900)-X(L.start)}" height="${H-pad.t-pad.b}" fill="var(--card)"/>`;
-  o+=`<text x="${X(L.start)+4}" y="${H-6}" font-size="11" fill="var(--mute)">this round</text>`;
-  const labY=[];
-  for(const [v,n,cl] of lines){let y=Y(v);while(labY.some(z=>Math.abs(z-y)<13))y+=13;labY.push(y);
-    o+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${cl}" stroke-width="1.5" stroke-dasharray="${n==='To beat'?'':'5 4'}"/><text x="${W-pad.r+4}" y="${y+4}" font-size="11" fill="${cl}">${n}</text>`}
-  o+=`<polyline fill="none" stroke="${col}" stroke-width="2" points="${pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}"/>`;
-  const last=pts.at(-1);o+=`<circle cx="${X(last[0])}" cy="${Y(last[1])}" r="4" fill="${col}"/>`;
-  o+=`<text x="${pad.l}" y="${H-6}" font-size="11" fill="var(--mute)">2 h ago</text>`;
-  svg.innerHTML=o;
-  $('chLeg').innerHTML=`<span><i style="background:${col}"></i>BTC (${L.st===1?'uptrend':L.st===-1?'downtrend':'sideways'})</span><span>Resistance ${L.res?fmt(L.res):'–'} · Support ${L.sup?fmt(L.sup):'–'}</span>`}
-const ro=new ResizeObserver(draw2);ro.observe($('chartBox'));
+  $('chLeg').textContent=`Trend: ${L.st===1?'uptrend':L.st===-1?'downtrend':L.st===0?'sideways':'–'} · Resistance ${L.res?fmt(L.res):'–'} · Support ${L.sup?fmt(L.sup):'–'}`}
 
 let cur=null;
 function show(id,v,tag,txt){$(id).textContent=v;$('t_'+id).textContent=txt;$('t_'+id).className='tag '+tag}
@@ -308,7 +359,7 @@ async function loop(){
   else if(!L.tokens&&tick%6===0)await round(); // retry a missing round every ~30s
   await Promise.all([price(),book(),tick%3===0?candles():null]);tick++;calc();draw2();
 }
-draw();loop();setInterval(loop,5000);setInterval(calc,1000);
+draw();loop();setInterval(loop,5000);setInterval(()=>{if(L.px){L.ticks.push([Date.now()/1e3,L.px]);L.ticks=L.ticks.slice(-1200)}liveTick();calc();draw2()},1000);
 }
 </script>
 </body></html>
