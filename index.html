@@ -82,7 +82,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
     </div>
   </details>
   <p class="note" id="err" role="status"></p>
-  <p class="note">Page version 10 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 11 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -96,6 +96,9 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   <div class="verdict" id="vd">Loading live prices…</div>
   <div class="verdict" id="pos" hidden></div>
   <div class="chips" style="margin-top:14px"><button type="button" class="main" id="logUp">Log an Up bet</button><button type="button" class="main" id="logDn">Log a Down bet</button></div>
+  <label class="fact" style="margin-top:16px;display:block">Ask Claude about this round<textarea id="q" rows="2" style="font:16px Inter,sans-serif;width:100%;margin-top:4px;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)" placeholder="e.g. Should I worry about the resistance line?"></textarea></label>
+  <div class="chips" style="margin-top:8px"><button type="button" id="ask">Ask Claude</button></div>
+  <p class="note">Opens Claude in a new tab with your question and a snapshot of everything on this page. It's also copied, so you can paste it if the question box comes up empty.</p>
 </div>
 </div>
 </div>
@@ -142,7 +145,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 </details>
 </div>
 
-<script src="lwc-4.2.0.js?v=10"></script>
+<script src="lwc-4.2.0.js?v=11"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -386,6 +389,13 @@ function add(up){if(!cur){$('msg').textContent='Wait for live data first.';retur
   log.unshift({t:Date.now(),start:L.start,side:up?'Up':'Down',price:up?cur.u:1-cur.u,fair:up?cur.p:1-cur.p,res:null});save();draw();$('msg').textContent='Logged. Mark it won or lost when the round ends.'}
 $('logUp').addEventListener('click',()=>add(true));
 $('logDn').addEventListener('click',()=>add(false));
+$('ask').addEventListener('click',()=>{const t=id=>($(id)?.textContent||'').trim();
+  const snap=[`BTC now ${t('px')} (${t('t_px')})`,`Price to beat ${t('tg')} (${t('t_tg')})`,`Time left ${t('mn')}`,`Up price ${t('up')}`,`15-min move ${t('vl')}`,
+    `Fair chance Up ${t('fair')}`,`Edge buy Up ${t('eu')}, buy Down ${t('ed')}`,`Verdict: ${t('vd')}`,t('pos'),t('chLeg'),t('lastSig'),t('next'),t('trendEnd'),
+    'Chart read: '+[...document.querySelectorAll('#cr tr')].map(r=>[...r.cells].map(c=>c.textContent.trim()).join(' | ')).join('; ')].filter(Boolean).join('\n');
+  const txt=`I trade Polymarket BTC 15-minute Up/Down rounds with cents and use a fair-odds tool (mardigua.github.io/btc-odds). Its backtest: the market usually prices better than the math, only gaps over 12¢ made money (could be luck), trend signals are near coin flips, holding beat cashing out. Snapshot right now:\n${snap}\n\nMy question: ${$('q').value.trim()||'What do you make of this round?'}`;
+  navigator.clipboard?.writeText(txt).catch(()=>{});
+  const a=document.createElement('a');a.href='https://claude.ai/new?q='+encodeURIComponent(txt);a.target='_blank';a.rel='noopener';a.click()});
 function draw(){
   $('lg').innerHTML=log.map((b,i)=>`<tr><td>${new Date(b.t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</td><td>${b.side}</td><td class="n">${(b.price*100).toFixed(0)}¢</td><td class="n">${(b.fair*100).toFixed(0)}%</td><td>${b.res===null?`<button type="button" data-i="${i}" data-r="1">Won</button> <button type="button" data-i="${i}" data-r="0">Lost</button>`:(b.res?'Won':'Lost')}</td></tr>`).join('')||'<tr><td colspan="5" class="note">No bets yet.</td></tr>';
   const done=log.filter(b=>b.res!==null),n=done.length;
