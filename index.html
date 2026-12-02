@@ -58,11 +58,11 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 <div>
   <div class="note" id="tip" hidden></div>
   <div class="fig" id="chartBox" aria-label="Live BTC price chart"></div>
+  <div class="verdict go" id="lastSig">Checking for arrows…</div>
   <details id="tvd"><summary>Open TradingView's own chart</summary>
     <p class="note">TradingView's full chart (Coinbase BTC/USD) with all its drawing tools. It can't show this page's markers or lines, so they stay on the chart above.</p>
     <div id="tv" style="height:420px"></div>
   </details>
-  <p class="note" id="lastSig"></p>
   <div class="verdict" id="next">What's next: waiting for chart data…</div>
   <p class="note">Arrows on the chart are moments the tool expected a turn, pointing the way it expected price to go next, with how often that was right within 15 minutes in the past. Pinch or scroll to zoom, drag to move, tap and hold (or hover) to read prices. Candles are 1 minute; the thin line is every-second ticks since you opened the page.</p>
   <div class="legend" id="chLeg"></div>
@@ -82,7 +82,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
     </div>
   </details>
   <p class="note" id="err" role="status"></p>
-  <p class="note">Page version 6 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 7 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -139,7 +139,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 </details>
 </div>
 
-<script src="lwc-4.2.0.js?v=6"></script>
+<script src="lwc-4.2.0.js?v=7"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
