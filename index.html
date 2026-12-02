@@ -58,6 +58,10 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 <div>
   <div class="note" id="tip" hidden></div>
   <div class="fig" id="chartBox" aria-label="Live BTC price chart"></div>
+  <details id="tvd"><summary>Open TradingView's own chart</summary>
+    <p class="note">TradingView's full chart (Coinbase BTC/USD) with all its drawing tools. It can't show this page's markers or lines, so they stay on the chart above.</p>
+    <div id="tv" style="height:420px"></div>
+  </details>
   <div class="verdict" id="next">What's next: waiting for chart data…</div>
   <p class="note">Arrows on the chart are moments the tool expected a turn, pointing the way it expected price to go next, with how often that was right within 15 minutes in the past. Pinch or scroll to zoom, drag to move, tap and hold (or hover) to read prices. Candles are 1 minute; the thin line is every-second ticks since you opened the page.</p>
   <div class="legend" id="chLeg"></div>
@@ -332,6 +336,11 @@ function calc(){
   else{v.className='verdict';v.textContent='No edge: the price is at or better than fair for the market. Skip.'}
 }
 $('ovr').addEventListener('input',calc);
+$('tvd').addEventListener('toggle',()=>{if(!$('tvd').open||$('tv').childElementCount)return; // load the widget only when opened
+  const w=document.createElement('div');w.className='tradingview-widget-container__widget';w.style.height='100%';$('tv').append(w);
+  const sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';sc.async=true;
+  sc.textContent=JSON.stringify({autosize:true,symbol:'COINBASE:BTCUSD',interval:'1',timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'Etc/UTC',theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light',style:'1',locale:'en',studies:['RSI@tv-basicstudies','BB@tv-basicstudies'],allow_symbol_change:false});
+  $('tv').className='tradingview-widget-container';$('tv').append(sc)});
 
 let log=[];
 try{log=JSON.parse(localStorage.getItem('btclog')||'[]')}catch(e){}
