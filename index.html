@@ -90,7 +90,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
     </div>
   </details>
   <p class="note" id="err" role="status"></p>
-  <p class="note">Page version 27 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 28 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -172,7 +172,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 </details>
 </div>
 
-<script src="lwc-4.2.0.js?v=27"></script>
+<script src="lwc-4.2.0.js?v=28"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -560,7 +560,7 @@ draw();loop();setInterval(loop,5000);function banner(){const a=$('act'),h=L.hold
       `SELL PLAN: `+(h.tpAt?`sell for profit if the ${h.side} sell price reaches ${c2(h.tpAt)}. `:'no early profit sell: the math expects it to win. ')+
       (h.fairS<0.5?`It's losing: I'll say SELL NOW if its chance drops under 10%${h.clAt?` or if you can still sell at ${c2(h.clAt)} or more`:''}. `:'')+`Otherwise hold to the end (best in the backtest).`;return}
   const sd=log.find(x=>x.start===L.start&&x.sold!=null);if(sd){a.style.background='var(--card)';a.style.color='';a.style.fontSize='';a.textContent=`SOLD your ${sd.side} at ${Math.round(sd.sold*100)}¢ · done for this round, wait for the next one`;return}
-  if(c&&c.grade==='C'){a.style.background='#c9c9c9';a.style.color='#333';a.style.fontSize='16px';a.textContent=`C · DON'T BUY (${c.side}: ${c.ret>0?'+':''}${c.ret}% per $ on ${c.n} past bets) · ${c.name}. C setups lost money at every price. If you take it anyway: 1 share max, hold to the end.`;return}
+  if(c&&c.grade==='C'){a.style.background='#c9c9c9';a.style.color='#333';a.style.fontSize='16px';a.textContent=`C · DON'T BUY (${c.side}: ${c.ret>0?'+':''}${c.ret}% per $ on ${c.n} past bets) · ${c.name}. C setups lost money at every price. If you take it anyway: BUY only at ${Math.round(BAND(c.name)[0]*100)}¢ to ${Math.round(BAND(c.name)[1]*100)}¢, 1 share max. SELL: hold to the end; sell early only if I say SELL NOW.`;return}
   if(c){const bd=BAND(c.name);a.style.fontSize='';a.style.background=c.side==='Up'?UP:DN;a.style.color='#fff';a.textContent=`BUY ${c.side.toUpperCase()} · Grade ${c.grade} (${c.name})${c.early===true?' · good timing (first 5 min)':c.early===false?' · late, weaker edge':''}. BUY only at ${Math.round(bd[0]*100)}¢ to ${Math.round(bd[1]*100)}¢. SELL: hold to the end (selling at 80, 90 or 95¢ made less); sell early only if I say SELL NOW. Cents only.`;return}
   if(L.band){const b_=L.band;a.style.background='#e8e2cf';a.style.color='#000';a.style.fontSize='';a.textContent=`WAIT · ${b_.name}: ${b_.side} costs ${Math.round(b_.ask*100)}¢, outside the ${Math.round(b_.bd[0]*100)}–${Math.round(b_.bd[1]*100)}¢ buy range. Don't buy at this price.`;return}
   a.style.background='var(--card)';a.style.color='';const cf=L.cf||{up:0,dn:0};if(L.mixed||(cf.up>=2&&cf.dn>=2)){a.style.background='#e8e2cf';a.style.color='#000';a.textContent=`MIXED · WAIT · signals disagree (${cf.up} bullish, ${cf.dn} bearish${L.mixed?', and setups point both ways':''}). Keep watching this round.`;return}a.textContent='NO TRADE · nothing graded B or better right now'}
