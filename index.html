@@ -67,8 +67,8 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 <div class="band dash">
 <div class="dhead"><b>BTC UP / DOWN</b><span>15 MIN · LIVE</span></div>
 <div class="tiles">
-  <div class="tile"><small>Bitcoin price (Chainlink)</small><b id="dPx">–</b></div>
-  <div class="tile"><small>Price to beat</small><b id="dTg">–</b></div>
+  <div class="tile"><small>Bitcoin price (≈ BRTI, via Coinbase)</small><b id="dPx">–</b></div>
+  <div class="tile"><small>Price to beat (<span id="dTgS">…</span>)</small><b id="dTg">–</b></div>
   <div class="tile"><small>Time remaining</small><b id="dMn" style="color:var(--yel)">–</b></div>
   <div class="tile"><small>Est. settlement (last 60 s average)</small><b id="dEst">–</b></div>
 </div>
@@ -96,7 +96,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 </div>
 <div class="band">
 <h1>Details: is this price fair?</h1>
-<p class="sub">Live BTC 15-minute round. BTC price updates every second from Chainlink, the feed Polymarket settles on (Coinbase as backup and for the chart); Polymarket prices every 5 seconds. Most of the time the honest answer is skip.</p>
+<p class="sub">Live BTC 15-minute round. Polymarket US sets the price to beat and the result from CF Benchmarks BRTI, averaged over the minute before; this page estimates that from Coinbase. Older note: BTC price updates every second from Chainlink, the feed Polymarket settles on (Coinbase as backup and for the chart); Polymarket prices every 5 seconds. Most of the time the honest answer is skip.</p>
 <div class="grid">
 <div>
 
@@ -130,7 +130,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
     </div>
   </details>
   <p class="note" id="err" role="status"></p>
-  <p class="note">Page version 31 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 32 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -212,7 +212,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 </details>
 </div>
 
-<script src="lwc-4.2.0.js?v=31"></script>
+<script src="lwc-4.2.0.js?v=32"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -244,11 +244,16 @@ function wsCL(){let w;try{w=new WebSocket('wss://ws-live-data.polymarket.com')}c
   w.onclose=()=>{clearInterval(ping);setErr('cl','Chainlink feed dropped, using Coinbase for now.');setTimeout(wsCL,3000)}}
 wsCL();
 // Price to beat, best source first: Chainlink at the round's start, Polymarket's own number, Coinbase open shifted by the Chainlink-Coinbase gap.
-function tgNow(){const at=L.clHist.filter(x=>x[0]>=L.start&&x[0]<L.start+5).sort((a,b)=>a[0]-b[0])[0];
+function avg60(end){const t=L.ticks.filter(x=>x[0]>=end-60&&x[0]<end);if(t.length>=30)return t.reduce((a,x)=>a+x[1],0)/t.length;
+  if(L.trW&&L.trW.end===end)return L.trW.v;return null}
+async function tradesAvg(end){try{const tr=(await getJ(CB+'/trades?limit=1000')).map(x=>[Date.parse(x.time)/1e3,+x.price]).sort((a,b)=>a[0]-b[0]);
+  if(!tr.length||tr[0][0]>end-60)return;let j=0,last=null,sum=0;for(let sec=end-60;sec<end;sec++){while(j<tr.length&&tr[j][0]<=sec){last=tr[j][1];j++}if(last==null)return;sum+=last}
+  if(end===L.start)L.trW={end,v:sum/60}}catch(e){}}
+function tgNow(){{const v=avg60(L.start);if(v)return[v,'BRTI est.']}const at=L.clHist.filter(x=>x[0]>=L.start&&x[0]<L.start+5).sort((a,b)=>a[0]-b[0])[0];
   if(at)return[at[1],'Chainlink'];if(L.startRec)return L.startRec;if(L.tgPM)return[L.tgPM,'Polymarket'];if(L.tgAPI)return[L.tgAPI,'Polymarket'];
   const gap=L.cl&&L.px?L.cl-L.px:0,tk=L.ticks.find(x=>x[0]>=L.start&&x[0]<L.start+5);
   if(tk)return[tk[1]+gap,'approx'];if(L.cbOpen)return[L.cbOpen+gap,'approx'];return[null,'']}
-const pxNow=()=>L.cl&&Date.now()-(L.clT||0)<30000?[L.cl,'Chainlink']:L.px?[L.px,'Coinbase']:[null,''];
+const pxNow=()=>L.px&&Date.now()-(L.wsAt||0)<15000?[L.px,'Coinbase ≈ BRTI']:L.px?[L.px,'Coinbase']:L.cl?[L.cl,'Chainlink']:[null,''];
 async function price(){if(Date.now()-L.wsAt<5000)return;try{L.px=+(await getJ(CB+'/ticker')).price;setErr('px')}catch(e){setErr('px','Coinbase price not loading.')}}
 async function candles(){ // rows: [time, low, high, open, close, volume], newest first
   try{const c=await getJ(CB+'/candles?granularity=60');
@@ -260,7 +265,7 @@ async function candles(){ // rows: [time, low, high, open, close, volume], newes
     L.c=c.slice().reverse();feedCandles();chart();setErr('cd')}catch(e){setErr('cd','Coinbase history not loading, so volatility is unknown.')}}
 async function round(){
   const ns=Math.floor(Date.now()/9e5)*900;if(ns!==L.start){$('o_tg').value='';$('o_up').value=''}
-  L.start=ns;L.startRec=null;L.tgPM=null;L.tgAPI=null;L.cbOpen=null;L.up=null;L.tokens=null;
+  L.start=ns;L.startRec=null;L.trW=null;tradesAvg(ns);L.tgPM=null;L.tgAPI=null;L.cbOpen=null;L.up=null;L.tokens=null;
   const iso=t=>new Date(t*1e3).toISOString().replace('.000','');
   getJ(`https://polymarket.com/api/crypto/crypto-price?symbol=BTC&eventStartTime=${iso(ns)}&variant=fifteen&endDate=${iso(ns+900)}`).then(j=>{if(+j.openPrice>0&&ns===L.start)L.tgAPI=+j.openPrice}).catch(()=>{});
   $('rd').textContent=new Date(L.start*1e3).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+' round';
@@ -522,8 +527,8 @@ function scalpWatch(){const el=$('scalp'),now=Date.now()/1e3,left=L.start+900-no
     if(ask<=0.30&&ask>=0.10){const t=0.70;out.push(`C SCALP · BUY ${sd} at ${pc(ask)} · SELL at ${pc(t)} · STOP: none, hold to settle. Cheap side: reached 70% only 37% of the time; lost 9.8% per $ on 2,918 past tries.`)}
     else if(ask-ask0>=0.05){const t=bidFor(paid+0.15);if(t)out.push(`C SCALP · BUY ${sd} at ${pc(ask)} · SELL at ${pc(t)} · STOP: none (stops lost more). Price jumped ${Math.round((ask-ask0)*100)}¢ in a minute: lost 2.1% per $ on 2,243 past tries, best of 324 scalp rules.`)}}
   el.innerHTML=out.length?out.map(x=>`<div style="margin:2px 0">${x}</div>`).join(''):'No scalp setup right now. None of 324 scalp rules made money in tests, so any scalp here is grade C.'}
-function dashTick(){scalpWatch();const t=id=>$(id).textContent;$('dPx').textContent=t('px');$('dTg').textContent=t('tg');$('dMn').textContent=t('mn');
-  const now=Date.now()/1e3,cl=(L.clHist||[]).filter(x=>x[0]>now-60),tk=cl.length?cl:(L.ticks||[]).filter(x=>x[0]>now-60);
+function dashTick(){scalpWatch();const t=id=>$(id).textContent;$('dPx').textContent=t('px');$('dTg').textContent=t('tg');$('dTgS').textContent=t('t_tg')||'…';$('dMn').textContent=t('mn');
+  const now=Date.now()/1e3,tk=(L.ticks||[]).filter(x=>x[0]>now-60);
   $('dEst').textContent=tk.length?usd(tk.reduce((a,x)=>a+x[1],0)/tk.length):'–';
   const pq=x=>x==null?'–':Math.round(x*100)+'%';$('qUp').textContent=pq(L.up);$('qDn').textContent=pq(L.upBid?1-L.upBid:null);
   // ring: UP/DOWN only for a graded (B) call or a tracked bet; otherwise WAIT
