@@ -131,7 +131,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 38 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 39 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -174,8 +174,8 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 <div class="band">
 <h2>Round recorder</h2>
 <p class="sub">While this page is open, it saves each 15-minute round every 10 seconds: Polymarket Up price (buy and sell), BTC price, price to beat, fair chance, which setups were active, and who won. Saved on this device only. Tap Export and send the file to Claude to regrade the setups on current rounds. Rounds where the page was closed part way are marked partial.</p>
-<div class="chips"><button type="button" class="main" id="usHist">Download Polymarket US history (for Claude)</button> <select id="usDays" style="min-height:44px"><option value="1">last 1 day</option><option value="3" selected>last 3 days</option><option value="7">last 7 days</option><option value="14">last 14 days</option><option value="30">last 30 days</option></select></div>
-<p class="note" id="usHistMsg">Fetches past BTC 15-minute rounds from Polymarket US (price to beat, result, Up price every minute, BTC price every minute) and saves one file. Send that file to Claude to regrade the setups on Polymarket US. Takes about 1 minute per day of history (30 days is about 30 minutes); keep this page open and the screen on.</p>
+<div class="chips"><button type="button" class="main" id="usHist">Download Polymarket US history (for Claude)</button> <select id="usDays" style="min-height:44px"><option value="1">last 1 day</option><option value="3" selected>last 3 days</option><option value="7">last 7 days</option><option value="14">last 14 days</option><option value="30">last 30 days</option><option value="all">as far back as it goes (about 1 hour, one file per week)</option></select> <button type="button" id="usReset">Start over</button></div>
+<p class="note" id="usHistMsg">Fetches past BTC 15-minute rounds from Polymarket US (price to beat, result, Up price every minute, BTC price every minute) and saves one file. Send that file to Claude to regrade the setups on Polymarket US. Takes about 1 minute per day of history (30 days is about 30 minutes); keep this page open and the screen on. "As far back as it goes" saves one file per week and remembers where it got to, so if it stops, tap the button again to carry on.</p>
 <div class="chips"><button type="button" id="rx">Export rounds</button><button type="button" id="rclr">Clear rounds</button></div>
 <p class="note" id="rmsg"></p>
 </div>
@@ -215,7 +215,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 </details>
 </div>
 
-<script src="lwc-4.2.0.js?v=38"></script>
+<script src="lwc-4.2.0.js?v=39"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -526,21 +526,39 @@ $('rx').onclick=()=>{R.filter(r=>!r.win&&r.s+900<Date.now()/1e3).slice(-20).forE
   const blob=new Blob([JSON.stringify({v:1,cols:['sec_into_round','btc','up_ask','up_bid','fair_up','setups'],rounds:R})],{type:'application/json'}),a=document.createElement('a');
   a.href=URL.createObjectURL(blob);a.download='btc-rounds-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove()};
 // one-off history pull for regrading on Polymarket US (public gateway endpoints from docs.polymarket.us)
-$('usHist').onclick=async()=>{const G='https://gateway.polymarket.us',days=+$('usDays').value,now=Math.floor(Date.now()/9e5)*900,out={v:1,made:new Date().toISOString(),rounds:[],btc:[],errors:[]},msg=$('usHistMsg'),sl=ms=>new Promise(r=>setTimeout(r,ms));
-  const N=days*96;$('usHist').disabled=true;
-  for(let i=1;i<=N;i++){const ns=now-i*900,slug=usSlug(ns),r={start:ns,slug};
+// Pull past rounds from Polymarket US. "all" walks back one week per file until a week has no rounds; progress is kept in localStorage so tapping again resumes.
+async function usRange(endNs,N,msg,lab){const G='https://gateway.polymarket.us',out={v:1,made:new Date().toISOString(),rounds:[],btc:[],errors:[]},sl=ms=>new Promise(r=>setTimeout(r,ms));
+  for(let i=1;i<=N;i++){const ns=endNs-i*900,slug=usSlug(ns),r={start:ns,slug};
     try{const ev=(await getJ(G+'/v1/events/slug/'+slug)).event||{},m=(ev.markets||[])[0]||{},a=m.assetPriceTerms||{};
       r.mslug=m.slug;r.ptb=a.priceToBeat&&+a.priceToBeat.value;r.settle=a.settlementPrice&&+a.settlementPrice.value;r.index=a.indexSymbol;r.status=m.status;
       r.sides=(m.marketSides||[]).map(x=>({long:x.long,d:x.description||x.identifier||''}));
       if(m.slug){try{const h=await getJ(`${G}/v1/price-history?symbol=${encodeURIComponent(m.slug)}&fidelity=1&timestamp.startTimestamp=${ns-60}&timestamp.endTimestamp=${ns+900}`);r.hist=(h.history||[]).map(x=>[x.timestamp,x.longPrice,x.shortPrice])}catch(e){r.histErr=e.message}}}
-    catch(e){r.err=e.message;if(i<=3)out.errors.push(slug+': '+e.message)}
-    out.rounds.push(r);if(i%8===0)msg.textContent=`Rounds ${i} of ${N}…`;await sl(120);
-    if(i===6&&out.rounds.every(x=>x.err)){msg.textContent='Polymarket US blocked this browser from reading its data ('+out.errors[0]+'). Tell Claude.';$('usHist').disabled=false;return}}
-  for(let t=now-N*900;t<now;t+=21600){for(const f of [t,new Date(t*1e3).toISOString()]){try{const j=await getJ(`${G}/v1/asset-prices/history?assets=crypto:btc&bucket=ASSET_PRICE_BUCKET_1M&from=${encodeURIComponent(f)}&to=${encodeURIComponent(typeof f==='number'?f+21600:new Date((t+21600)*1e3).toISOString())}`);
+    catch(e){r.err=e.message;if(out.errors.length<5)out.errors.push(slug+': '+e.message)}
+    out.rounds.push(r);if(i%8===0)msg.textContent=`${lab}rounds ${i} of ${N}…`;await sl(120);
+    if(i===6&&out.rounds.every(x=>x.err&&x.err!=='404'))return {blocked:out.errors[0]}}
+  for(let t=endNs-N*900;t<endNs;t+=21600){for(const f of [t,new Date(t*1e3).toISOString()]){try{const j=await getJ(`${G}/v1/asset-prices/history?assets=crypto:btc&bucket=ASSET_PRICE_BUCKET_1M&from=${encodeURIComponent(f)}&to=${encodeURIComponent(typeof f==='number'?f+21600:new Date((t+21600)*1e3).toISOString())}`);
       out.btc.push(...((j.series||[])[0]||{candles:[]}).candles.map(c=>[c.timestamp,c.open,c.high,c.low,c.close]));break}catch(e){if(typeof f!=='number')out.errors.push('btc '+t+': '+e.message)}}
-    msg.textContent=`BTC prices ${Math.round((t-now+N*900)/(N*9))}%…`;await sl(150)}
-  const blob=new Blob([JSON.stringify(out)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='polymarket-us-btc15m-'+days+'d.json';document.body.append(a);a.click();a.remove();
-  msg.textContent=`Saved ${out.rounds.filter(x=>x.ptb).length} rounds with a price to beat, ${out.rounds.filter(x=>x.hist&&x.hist.length).length} with Up prices, ${out.btc.length} BTC minutes. Send the file to Claude.`;$('usHist').disabled=false};
+    msg.textContent=`${lab}BTC prices ${Math.round((t-endNs+N*900)/(N*9))}%…`;await sl(150)}
+  return out}
+function usSave(out,name){const blob=new Blob([JSON.stringify(out)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove()}
+const usDay=ns=>new Date(ns*1e3).toISOString().slice(0,10);
+$('usHist').onclick=async()=>{const v=$('usDays').value,now=Math.floor(Date.now()/9e5)*900,msg=$('usHistMsg'),btn=$('usHist');btn.disabled=true;
+  try{if(v!=='all'){const days=+v,out=await usRange(now,days*96,msg,'');
+      if(out.blocked){msg.textContent='Polymarket US blocked this browser from reading its data ('+out.blocked+'). Tell Claude.';return}
+      usSave(out,'polymarket-us-btc15m-'+days+'d.json');
+      msg.textContent=`Saved ${out.rounds.filter(x=>x.ptb).length} rounds with a price to beat, ${out.rounds.filter(x=>x.hist&&x.hist.length).length} with Up prices, ${out.btc.length} BTC minutes. Send the file to Claude.`;return}
+    // walk back a week at a time; resume from the oldest week already saved
+    let end=+localStorage.getItem('usHistOldest')||now,wk=+localStorage.getItem('usHistFiles')||0;
+    for(;;){const lab=`Week ${wk+1} (${usDay(end-604800)} to ${usDay(end)}): `,out=await usRange(end,672,msg,lab);
+      if(out.blocked){msg.textContent='Polymarket US blocked this browser from reading its data ('+out.blocked+'). Tell Claude.';return}
+      const got=out.rounds.filter(x=>x.ptb).length;
+      if(!got){msg.textContent=`Done: no 15-minute rounds before ${usDay(end)}, so that's everything. ${wk} weekly files saved. Send them all to Claude. (Tap "Start over" to reset.)`;return}
+      usSave(out,`polymarket-us-btc15m-week-${usDay(end-604800)}.json`);wk++;end-=604800;
+      localStorage.setItem('usHistOldest',end);localStorage.setItem('usHistFiles',wk);
+      msg.textContent=`Saved week ${wk} (${got} rounds). Going further back…`}}
+  catch(e){msg.textContent='Stopped: '+e.message+'. Tap the button again to carry on from where it stopped.'}
+  finally{btn.disabled=false}};
+$('usReset').onclick=()=>{localStorage.removeItem('usHistOldest');localStorage.removeItem('usHistFiles');$('usHistMsg').textContent='Reset. The next "as far back as it goes" run starts from now.'};
 $('rclr').onclick=()=>{if(confirm('Delete all saved rounds? Export first if you want to keep them.')){R=[];rsave()}};
 rinfo();R.filter(r=>!r.win&&r.end).slice(-10).forEach(rwin);
 
