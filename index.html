@@ -89,6 +89,8 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   <div class="quotes"><div>Polymarket UP buy quote<b id="qUp" style="color:var(--teal)">–</b></div><div>Polymarket DOWN buy quote<b id="qDn" style="color:var(--bad)">–</b></div></div>
   <h3 style="text-align:center;margin-top:12px">REVERSAL MONITOR<small>setups firing now</small></h3>
   <div class="rev"><div>UP<b id="revUp">NO SETUP</b><span id="revUpN"></span></div><div>DOWN<b id="revDn">NO SETUP</b><span id="revDnN"></span></div></div>
+  <h3 style="text-align:center;margin-top:12px">SCALP WATCH<small>quick in-and-out</small></h3>
+  <div id="scalp" style="border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:14px;background:#2e3036;color:#c9cbd1">Watching…</div>
 </div>
 </div>
 </div>
@@ -128,7 +130,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
     </div>
   </details>
   <p class="note" id="err" role="status"></p>
-  <p class="note">Page version 30 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 31 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -210,7 +212,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 </details>
 </div>
 
-<script src="lwc-4.2.0.js?v=30"></script>
+<script src="lwc-4.2.0.js?v=31"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -272,7 +274,7 @@ async function round(){
 }
 async function book(){if(!L.tokens)return;
   try{const b=await getJ(CLOB+'/book?token_id='+L.tokens.up);const asks=(b.asks||[]).map(a=>+a.price).filter(p=>p>0&&p<1);
-    L.up=asks.length?Math.min(...asks):null;const bids=(b.bids||[]).map(a=>+a.price).filter(p=>p>0&&p<1);L.upBid=bids.length?Math.max(...bids):null;setErr('bk',L.up?null:'Polymarket has no Up sellers right now.')}catch(e){setErr('bk','Polymarket prices not loading.')}}
+    L.up=asks.length?Math.min(...asks):null;const bids=(b.bids||[]).map(a=>+a.price).filter(p=>p>0&&p<1);L.upBid=bids.length?Math.max(...bids):null;if(L.up&&L.upBid){(L.qh=L.qh||[]).push([Date.now()/1e3,L.start,L.up,L.upBid]);L.qh=L.qh.slice(-40)}setErr('bk',L.up?null:'Polymarket has no Up sellers right now.')}catch(e){setErr('bk','Polymarket prices not loading.')}}
 
 // Glossary: chart terms paraphrased from Wealthsimple's TA guide, plus this page's own terms.
 const G={
@@ -512,7 +514,15 @@ function drawConfl(){const r=confl();if(!r)return;const up=r.filter(x=>x[1]>0).l
   $('cfT').innerHTML=r.map(([n,v])=>{const g=cgr(n,v);return `<tr><td>${n}</td><td style="color:${v>0?UP:v<0?DN:''};font-weight:700">${v>0?'▲ Bullish':v<0?'▼ Bearish':'– Neutral'}</td><td class="n">${g&&g[0]!=null?g[0]+'%':'–'}</td><td>${g?g[1]:'–'}</td></tr>`}).join('')}
 
 async function hourly(){try{L.h1=await getJ(CB+'/candles?granularity=3600')}catch(e){}} // newest first: [time, low, high, open, close, vol]
-function dashTick(){const t=id=>$(id).textContent;$('dPx').textContent=t('px');$('dTg').textContent=t('tg');$('dMn').textContent=t('mn');
+function scalpWatch(){const el=$('scalp'),now=Date.now()/1e3,left=L.start+900-now,q=(L.qh||[]).filter(x=>x[1]===L.start);
+  const pc=x=>Math.round(x*100)+'%',out=[];if(!q.length||left<120){el.textContent=left<120?'Under 2 minutes left: no scalps.':'Waiting for Polymarket prices…';return}
+  const cur=q[q.length-1],old=q.find(x=>x[0]>=now-65);
+  for(const up of [true,false]){const ask=up?cur[2]:1-cur[3],ask0=old?(up?old[2]:1-old[3]):ask,sd=up?'UP':'DOWN';if(!(ask>=0.15&&ask<=0.85||ask<=0.30))continue;
+    const paid=ask+fee(ask);
+    if(ask<=0.30&&ask>=0.10){const t=0.70;out.push(`C SCALP · BUY ${sd} at ${pc(ask)} · SELL at ${pc(t)} · STOP: none, hold to settle. Cheap side: reached 70% only 37% of the time; lost 9.8% per $ on 2,918 past tries.`)}
+    else if(ask-ask0>=0.05){const t=bidFor(paid+0.15);if(t)out.push(`C SCALP · BUY ${sd} at ${pc(ask)} · SELL at ${pc(t)} · STOP: none (stops lost more). Price jumped ${Math.round((ask-ask0)*100)}¢ in a minute: lost 2.1% per $ on 2,243 past tries, best of 324 scalp rules.`)}}
+  el.innerHTML=out.length?out.map(x=>`<div style="margin:2px 0">${x}</div>`).join(''):'No scalp setup right now. None of 324 scalp rules made money in tests, so any scalp here is grade C.'}
+function dashTick(){scalpWatch();const t=id=>$(id).textContent;$('dPx').textContent=t('px');$('dTg').textContent=t('tg');$('dMn').textContent=t('mn');
   const now=Date.now()/1e3,cl=(L.clHist||[]).filter(x=>x[0]>now-60),tk=cl.length?cl:(L.ticks||[]).filter(x=>x[0]>now-60);
   $('dEst').textContent=tk.length?usd(tk.reduce((a,x)=>a+x[1],0)/tk.length):'–';
   const pq=x=>x==null?'–':Math.round(x*100)+'%';$('qUp').textContent=pq(L.up);$('qDn').textContent=pq(L.upBid?1-L.upBid:null);
