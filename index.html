@@ -131,7 +131,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 34 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 35 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -213,7 +213,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 </details>
 </div>
 
-<script src="lwc-4.2.0.js?v=34"></script>
+<script src="lwc-4.2.0.js?v=35"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -253,7 +253,15 @@ async function tradesAvg(end){try{const tr=(await getJ(CB+'/trades?limit=1000'))
 const PMUS='https://gateway.polymarket.us/v1/markets';
 function deepNum(o,re,path=''){if(!o||typeof o!=='object')return null;for(const [k,v] of Object.entries(o)){const pth=path+'.'+k;
   if(re.test(k)){const n=+v;if(n>1000&&n<1e7)return [n,pth]}const r=typeof v==='object'?deepNum(v,re,pth):null;if(r)return r}return null}
-async function pmUS(){const ns=L.start;if(!ns||L.tgUS)return;const d={t:new Date().toISOString(),round:ns,tries:[]};
+const usSlug=ns=>{const d=new Date(ns*1e3).toISOString();return 'btc-updown-15m-'+d.slice(0,10)+'-'+d.slice(11,13)+d.slice(14,16)+'z'};
+async function pmUS(){const ns=L.start;if(!ns||L.tgUS)return;const d={t:new Date().toISOString(),round:ns,slug:usSlug(ns),tries:[]};
+  for(const u of ['https://gateway.polymarket.us/v1/events/slug/'+usSlug(ns),'https://gateway.polymarket.us/v1/market/slug/'+usSlug(ns)]){
+    try{const j=await getJ(u),ms=j.event?(j.event.markets||[]):j.market?[j.market]:[];d.tries.push({u,status:'ok',markets:ms.length});
+      for(const m of ms){const a=m.assetPriceTerms||{},v=a.priceToBeat&&+a.priceToBeat.value,pv=a.pendingPriceToBeat&&+a.pendingPriceToBeat.value;
+        d.terms=JSON.stringify(a).slice(0,1500);if(ns!==L.start)return;
+        if(v>0){L.tgUS=v;L.tgUSpend=null;d.found=v;L.usDiag=d;return}if(pv>0){L.tgUSpend=pv;d.pending=pv}}}
+    catch(e){d.tries.push({u,status:'error: '+e.message+' (blocked for browsers?)'})}}
+  if(L.tgUSpend){L.usDiag=d;return}
   for(const q of ['?limit=500&active=true&closed=false','?limit=500','']){try{const j=await getJ(PMUS+q),arr=Array.isArray(j)?j:(j.markets||j.data||j.results||[]);
       d.tries.push({q,status:'ok',count:arr.length,keys:arr[0]?Object.keys(arr[0]):Object.keys(j||{})});
       const iso=new Date(ns*1e3).toISOString().slice(0,16),isoE=new Date((ns+900)*1e3).toISOString().slice(0,16);
@@ -264,7 +272,7 @@ async function pmUS(){const ns=L.start;if(!ns||L.tgUS)return;const d={t:new Date
       else if(arr.length&&!d.sample)d.sample=JSON.stringify(arr.slice(0,2)).slice(0,4000)}
     catch(e){d.tries.push({q,status:'error: '+e.message+' (likely blocked for browsers)'})}}
   L.usDiag=d}
-function tgNow(){if(L.tgUS)return[L.tgUS,'Polymarket US'];{const v=avg60(L.start);if(v)return[v,'BRTI est.']}const at=L.clHist.filter(x=>x[0]>=L.start&&x[0]<L.start+5).sort((a,b)=>a[0]-b[0])[0];
+function tgNow(){if(L.tgUS)return[L.tgUS,'Polymarket US'];if(L.tgUSpend)return[L.tgUSpend,'Polymarket US, pending'];{const v=avg60(L.start);if(v)return[v,'BRTI est.']}const at=L.clHist.filter(x=>x[0]>=L.start&&x[0]<L.start+5).sort((a,b)=>a[0]-b[0])[0];
   if(at)return[at[1],'Chainlink'];if(L.startRec)return L.startRec;if(L.tgPM)return[L.tgPM,'Polymarket'];if(L.tgAPI)return[L.tgAPI,'Polymarket'];
   const gap=L.cl&&L.px?L.cl-L.px:0,tk=L.ticks.find(x=>x[0]>=L.start&&x[0]<L.start+5);
   if(tk)return[tk[1]+gap,'approx'];if(L.cbOpen)return[L.cbOpen+gap,'approx'];return[null,'']}
@@ -280,7 +288,7 @@ async function candles(){ // rows: [time, low, high, open, close, volume], newes
     L.c=c.slice().reverse();feedCandles();chart();setErr('cd')}catch(e){setErr('cd','Coinbase history not loading, so volatility is unknown.')}}
 async function round(){
   const ns=Math.floor(Date.now()/9e5)*900;if(ns!==L.start){$('o_tg').value='';$('dTgIn').value='';$('o_up').value=''}
-  L.start=ns;L.startRec=null;L.trW=null;L.tgUS=null;tradesAvg(ns);pmUS();L.tgPM=null;L.tgAPI=null;L.cbOpen=null;L.up=null;L.tokens=null;
+  L.start=ns;L.startRec=null;L.trW=null;L.tgUS=null;L.tgUSpend=null;tradesAvg(ns);pmUS();L.tgPM=null;L.tgAPI=null;L.cbOpen=null;L.up=null;L.tokens=null;
   const iso=t=>new Date(t*1e3).toISOString().replace('.000','');
   getJ(`https://polymarket.com/api/crypto/crypto-price?symbol=BTC&eventStartTime=${iso(ns)}&variant=fifteen&endDate=${iso(ns+900)}`).then(j=>{if(+j.openPrice>0&&ns===L.start)L.tgAPI=+j.openPrice}).catch(()=>{});
   $('rd').textContent=new Date(L.start*1e3).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+' round';
@@ -643,7 +651,7 @@ let tick=0;
 async function loop(){
   if(Math.floor(Date.now()/9e5)*900!==L.start)await round();
   else if(!L.tokens&&tick%6===0)await round(); // retry a missing round every ~30s
-  await Promise.all([price(),book(),tick%3===0?candles():null,tick%12===0?hourly():null,tick%6===3&&!L.tgUS?pmUS():null]);tick++;calc();draw2();try{drawConfl()}catch(e){}
+  await Promise.all([price(),book(),tick%3===0?candles():null,tick%12===0?hourly():null,!L.tgUS&&(tick<3||tick%3===0)?pmUS():null]);tick++;calc();draw2();try{drawConfl()}catch(e){}
 }
 draw();loop();setInterval(loop,5000);function banner(){banner0();dashTick()}
 function banner0(){const a=$('act'),h=L.hold,c=L.call,c2=x=>Math.round(x*100)+'¢',pc=x=>Math.round(x*100)+'%';const rg=n=>{const b=BAND(n);return b[0]<0.05?`up to ${pc(b[1])}`:`${pc(b[0])}–${pc(b[1])}`},askOf=sd=>sd==='Up'?L.up:(L.upBid?1-L.upBid:null),SELLTXT='SELL at 100% (hold to settle) · CUT at ~10% (I\'ll say SELL NOW)';{const pr=h&&h.fresh?h.paid:c?(c.side==='Up'?L.up:(L.upBid?1-L.upBid:null)):null;$('stake').textContent=c&&c.grade==='C'&&!(h&&h.fresh)&&pr?`C trade: 1 share at most (about ${Math.round((pr+fee(pr))*100)}¢).`:pr?stakeText(pr):num($('bank').value)?'Stake size shows when there is a BUY call.':'Type your bankroll for a stake size.'}$('soldRow').hidden=!h;$('soldRow').style.display=$('soldRow').hidden?'none':'flex';if(h&&h.bid&&document.activeElement!==$('soldPx'))$('soldPx').value=Math.round(h.bid*100);
