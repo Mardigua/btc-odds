@@ -68,7 +68,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 <div class="dhead"><b>BTC UP / DOWN</b><span>15 MIN · LIVE</span></div>
 <div class="tiles">
   <div class="tile"><small>Bitcoin price (≈ BRTI, via Coinbase)</small><b id="dPx">–</b></div>
-  <div class="tile"><small>Price to beat (<span id="dTgS">…</span>)</small><b id="dTg">–</b></div>
+  <div class="tile"><small>Price to beat (<span id="dTgS">…</span>)</small><b id="dTg">–</b><label style="display:block;font-size:12px;color:var(--mute)">Your app says $<input id="dTgIn" inputmode="decimal" placeholder="type it" style="min-height:32px;padding:4px 6px;font-size:14px;width:8em;display:inline-block"></label></div>
   <div class="tile"><small>Time remaining</small><b id="dMn" style="color:var(--yel)">–</b></div>
   <div class="tile"><small>Est. settlement (last 60 s average)</small><b id="dEst">–</b></div>
 </div>
@@ -130,7 +130,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
     </div>
   </details>
   <p class="note" id="err" role="status"></p>
-  <p class="note">Page version 32 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 33 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -212,7 +212,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 </details>
 </div>
 
-<script src="lwc-4.2.0.js?v=32"></script>
+<script src="lwc-4.2.0.js?v=33"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -245,7 +245,7 @@ function wsCL(){let w;try{w=new WebSocket('wss://ws-live-data.polymarket.com')}c
 wsCL();
 // Price to beat, best source first: Chainlink at the round's start, Polymarket's own number, Coinbase open shifted by the Chainlink-Coinbase gap.
 function avg60(end){const t=L.ticks.filter(x=>x[0]>=end-60&&x[0]<end);if(t.length>=30)return t.reduce((a,x)=>a+x[1],0)/t.length;
-  if(L.trW&&L.trW.end===end)return L.trW.v;return null}
+  if(L.trW&&L.trW.end===end)return L.trW.v;const c=(L.c||[]).find(r=>r[0]===end-60);return c?(c[1]+c[2]+c[3]+c[4])/4:null}
 async function tradesAvg(end){try{const tr=(await getJ(CB+'/trades?limit=1000')).map(x=>[Date.parse(x.time)/1e3,+x.price]).sort((a,b)=>a[0]-b[0]);
   if(!tr.length||tr[0][0]>end-60)return;let j=0,last=null,sum=0;for(let sec=end-60;sec<end;sec++){while(j<tr.length&&tr[j][0]<=sec){last=tr[j][1];j++}if(last==null)return;sum+=last}
   if(end===L.start)L.trW={end,v:sum/60}}catch(e){}}
@@ -264,7 +264,7 @@ async function candles(){ // rows: [time, low, high, open, close, volume], newes
       if(ts.length&&ts[0][0]<=L.start){const f=ts.find(x=>x[0]>=L.start);if(f&&!L.cbOpen)L.cbOpen=f[1]}}).catch(()=>{});
     L.c=c.slice().reverse();feedCandles();chart();setErr('cd')}catch(e){setErr('cd','Coinbase history not loading, so volatility is unknown.')}}
 async function round(){
-  const ns=Math.floor(Date.now()/9e5)*900;if(ns!==L.start){$('o_tg').value='';$('o_up').value=''}
+  const ns=Math.floor(Date.now()/9e5)*900;if(ns!==L.start){$('o_tg').value='';$('dTgIn').value='';$('o_up').value=''}
   L.start=ns;L.startRec=null;L.trW=null;tradesAvg(ns);L.tgPM=null;L.tgAPI=null;L.cbOpen=null;L.up=null;L.tokens=null;
   const iso=t=>new Date(t*1e3).toISOString().replace('.000','');
   getJ(`https://polymarket.com/api/crypto/crypto-price?symbol=BTC&eventStartTime=${iso(ns)}&variant=fifteen&endDate=${iso(ns+900)}`).then(j=>{if(+j.openPrice>0&&ns===L.start)L.tgAPI=+j.openPrice}).catch(()=>{});
@@ -575,6 +575,7 @@ function calc(){
   else{v.className='verdict';v.textContent='No edge: the price is at or better than fair for the market. Skip.'}
 }
 $('ovr').addEventListener('input',calc);
+$('dTgIn').addEventListener('input',()=>{$('o_tg').value=$('dTgIn').value;calc()});
 $('tvd').addEventListener('toggle',()=>{if(!$('tvd').open||$('tv').childElementCount)return; // load the widget only when opened
   const w=document.createElement('div');w.className='tradingview-widget-container__widget';w.style.height='100%';$('tv').append(w);
   const sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';sc.async=true;
