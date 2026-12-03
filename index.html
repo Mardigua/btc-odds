@@ -86,7 +86,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   <div id="act" style="margin:8px 0;padding:14px;border-radius:8px;font:700 17px/1.35 Inter,sans-serif;text-align:center;background:var(--card)">NO TRADE</div>
   <div class="note" style="margin:0 0 8px;text-align:center"><label>My bankroll $<input id="bank" inputmode="decimal" size="5" style="width:5em"></label> <span id="stake"></span></div>
   <div id="soldRow" hidden style="margin:0 0 8px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap"><button type="button" class="main" id="soldBtn">I sold</button><label>at <input id="soldPx" inputmode="numeric" size="3" style="width:4em">¢ per share</label></div>
-  <div class="quotes"><div>Polymarket UP buy quote<b id="qUp" style="color:var(--teal)">–</b></div><div>Polymarket DOWN buy quote<b id="qDn" style="color:var(--bad)">–</b></div></div>
+  <div class="quotes"><div>Polymarket UP buy quote <span id="qSrc" style="font-size:11px"></span><b id="qUp" style="color:var(--teal)">–</b></div><div>Polymarket DOWN buy quote<b id="qDn" style="color:var(--bad)">–</b></div></div>
   <h3 style="text-align:center;margin-top:12px">REVERSAL MONITOR<small>setups firing now</small></h3>
   <div class="rev"><div>UP<b id="revUp">NO SETUP</b><span id="revUpN"></span></div><div>DOWN<b id="revDn">NO SETUP</b><span id="revDnN"></span></div></div>
   <h3 style="text-align:center;margin-top:12px">SCALP WATCH<small>quick in-and-out</small></h3>
@@ -131,7 +131,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 35 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 36 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -213,7 +213,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 </details>
 </div>
 
-<script src="lwc-4.2.0.js?v=35"></script>
+<script src="lwc-4.2.0.js?v=36"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -257,7 +257,7 @@ const usSlug=ns=>{const d=new Date(ns*1e3).toISOString();return 'btc-updown-15m-
 async function pmUS(){const ns=L.start;if(!ns||L.tgUS)return;const d={t:new Date().toISOString(),round:ns,slug:usSlug(ns),tries:[]};
   for(const u of ['https://gateway.polymarket.us/v1/events/slug/'+usSlug(ns),'https://gateway.polymarket.us/v1/market/slug/'+usSlug(ns)]){
     try{const j=await getJ(u),ms=j.event?(j.event.markets||[]):j.market?[j.market]:[];d.tries.push({u,status:'ok',markets:ms.length});
-      for(const m of ms){const a=m.assetPriceTerms||{},v=a.priceToBeat&&+a.priceToBeat.value,pv=a.pendingPriceToBeat&&+a.pendingPriceToBeat.value;
+      for(const m of ms){if(m.slug&&ns===L.start){const sides=m.marketSides||[],lg=sides.find(x=>x.long===true),txt=lg?((lg.description||'')+' '+(lg.identifier||'')):'';L.usMkt={slug:m.slug,longIsUp:/\bup\b|yes/i.test(txt)&&!/down/i.test(txt)};d.sides=JSON.stringify(sides).slice(0,800)}const a=m.assetPriceTerms||{},v=a.priceToBeat&&+a.priceToBeat.value,pv=a.pendingPriceToBeat&&+a.pendingPriceToBeat.value;
         d.terms=JSON.stringify(a).slice(0,1500);if(ns!==L.start)return;
         if(v>0){L.tgUS=v;L.tgUSpend=null;d.found=v;L.usDiag=d;return}if(pv>0){L.tgUSpend=pv;d.pending=pv}}}
     catch(e){d.tries.push({u,status:'error: '+e.message+' (blocked for browsers?)'})}}
@@ -288,7 +288,7 @@ async function candles(){ // rows: [time, low, high, open, close, volume], newes
     L.c=c.slice().reverse();feedCandles();chart();setErr('cd')}catch(e){setErr('cd','Coinbase history not loading, so volatility is unknown.')}}
 async function round(){
   const ns=Math.floor(Date.now()/9e5)*900;if(ns!==L.start){$('o_tg').value='';$('dTgIn').value='';$('o_up').value=''}
-  L.start=ns;L.startRec=null;L.trW=null;L.tgUS=null;L.tgUSpend=null;tradesAvg(ns);pmUS();L.tgPM=null;L.tgAPI=null;L.cbOpen=null;L.up=null;L.tokens=null;
+  L.start=ns;L.startRec=null;L.trW=null;L.tgUS=null;L.tgUSpend=null;L.usMkt=null;tradesAvg(ns);pmUS();L.tgPM=null;L.tgAPI=null;L.cbOpen=null;L.up=null;L.tokens=null;
   const iso=t=>new Date(t*1e3).toISOString().replace('.000','');
   getJ(`https://polymarket.com/api/crypto/crypto-price?symbol=BTC&eventStartTime=${iso(ns)}&variant=fifteen&endDate=${iso(ns+900)}`).then(j=>{if(+j.openPrice>0&&ns===L.start)L.tgAPI=+j.openPrice}).catch(()=>{});
   $('rd').textContent=new Date(L.start*1e3).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+' round';
@@ -300,7 +300,10 @@ async function round(){
     setErr('ev')}catch(e){setErr('ev','Polymarket round not found, so type the Up price under "Use the numbers from my app".')}
   await candles();
 }
-async function book(){if(!L.tokens)return;
+async function bookUS(){const m=L.usMkt;if(!m||!m.longIsUp)return false;try{const j=(await getJ('https://gateway.polymarket.us/v1/markets/'+m.slug+'/bbo')).marketData||{};
+  const v=x=>{const n=x&&+x.value;return n>0?(n>1?n/100:n):null},a=v(j.bestAsk),b=v(j.bestBid);(L.usDiag=L.usDiag||{}).bbo=JSON.stringify(j).slice(0,800);
+  if(a&&b&&a<1&&b<a){L.up=a;L.upBid=b;L.bookSrc='Polymarket US';if(L.up&&L.upBid){(L.qh=L.qh||[]).push([Date.now()/1e3,L.start,L.up,L.upBid]);L.qh=L.qh.slice(-40)}setErr('bk');return true}}catch(e){(L.usDiag=L.usDiag||{}).bbo='error: '+e.message}return false}
+async function book(){if(await bookUS())return;L.bookSrc='Polymarket (main site)';if(!L.tokens)return;
   try{const b=await getJ(CLOB+'/book?token_id='+L.tokens.up);const asks=(b.asks||[]).map(a=>+a.price).filter(p=>p>0&&p<1);
     L.up=asks.length?Math.min(...asks):null;const bids=(b.bids||[]).map(a=>+a.price).filter(p=>p>0&&p<1);L.upBid=bids.length?Math.max(...bids):null;if(L.up&&L.upBid){(L.qh=L.qh||[]).push([Date.now()/1e3,L.start,L.up,L.upBid]);L.qh=L.qh.slice(-40)}setErr('bk',L.up?null:'Polymarket has no Up sellers right now.')}catch(e){setErr('bk','Polymarket prices not loading.')}}
 
@@ -553,7 +556,7 @@ function scalpWatch(){const el=$('scalp'),now=Date.now()/1e3,left=L.start+900-no
 function dashTick(){scalpWatch();const t=id=>$(id).textContent;$('dPx').textContent=t('px');$('dTg').textContent=t('tg');$('dTgS').textContent=t('t_tg')||'…';$('dMn').textContent=t('mn');
   const now=Date.now()/1e3,tk=(L.ticks||[]).filter(x=>x[0]>now-60);
   $('dEst').textContent=tk.length?usd(tk.reduce((a,x)=>a+x[1],0)/tk.length):'–';
-  const pq=x=>x==null?'–':Math.round(x*100)+'%';$('qUp').textContent=pq(L.up);$('qDn').textContent=pq(L.upBid?1-L.upBid:null);
+  const pq=x=>x==null?'–':Math.round(x*100)+'%';$('qUp').textContent=pq(L.up);$('qSrc').textContent=L.bookSrc==='Polymarket US'?'(US)':'(main site)';$('qDn').textContent=pq(L.upBid?1-L.upBid:null);
   // ring: UP/DOWN only for a graded (B) call or a tracked bet; otherwise WAIT
   const h=L.hold,c=L.call,r=$('ring');let tx='WAIT',sub='no graded setup',col='var(--mute)';
   if(h){tx=h.side.toUpperCase();sub=h.sell?'SELL NOW':h.fresh?'BUY NOW':'HOLDING';col=h.sell?'var(--yel)':h.side==='Up'?UP:DN}
