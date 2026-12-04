@@ -54,7 +54,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 .dhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:14px}.dhead b{font:800 22px/1 Inter,sans-serif;letter-spacing:.04em}.dhead span{font-size:12px;color:var(--mute);font-weight:700;letter-spacing:.08em}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}@media(min-width:760px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .tile,.card{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:10px 12px}
-#clTab td,#clTab th{padding:6px 6px;border-bottom:1px solid var(--rule)}#clTab th{color:var(--mute);font-weight:600}.clchip{border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700}
+.logtab td,.logtab th{padding:6px 6px;border-bottom:1px solid var(--rule)}.logtab th{color:var(--mute);font-weight:600}.clchip{border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700}
 .tile small{display:block;font-size:12px;color:var(--mute)}.tile b{display:block;font:800 clamp(18px,4.6vw,26px)/1.2 Inter,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dgrid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}@media(min-width:900px){.dgrid{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
 .card h3{font:800 14px/1.2 Inter,sans-serif;margin:2px 0 8px;letter-spacing:.04em}.card h3 small{font-weight:400;color:var(--mute);margin-left:6px;letter-spacing:0}
@@ -81,12 +81,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   <div id="tvBox" style="height:520px" hidden></div>
   <div id="rcBox"><div class="fig" id="chartBox" aria-label="Live BTC price chart"></div>
   <div class="chips" style="margin:4px 0"><button type="button" id="rv">Reset chart view</button><button type="button" id="rl">Jump to now</button></div></div>
-  <h3 style="margin-top:12px">My calls log<small>every Up/Down call this page makes, with its certainty, settled from Polymarket US</small></h3>
-  <div id="clStats" class="tiles" style="margin:6px 0 8px"></div><div id="clSplit" class="note"></div>
-  <svg id="clChart" viewBox="0 0 600 160" preserveAspectRatio="none" style="width:100%;height:160px;background:var(--card);border:1px solid var(--rule);border-radius:8px" role="img" aria-label="Paper profit of logged calls over time"></svg>
-  <div id="clBands" class="chips" style="margin:8px 0"></div>
-  <div style="overflow-x:auto"><table id="clTab" style="width:100%;font-size:12px"></table></div>
-  <div class="chips" style="margin:4px 0"><button type="button" id="clX">Export call log</button><button type="button" id="clClr">Clear call log</button></div>
+  <div id="logs"></div>
   <div id="dist" style="margin:8px 0 0;font:800 26px/1.2 Inter,sans-serif;text-align:center">–</div>
   <h3 style="margin-top:12px">Bitcoin trends<small>% change, Coinbase</small></h3>
   <div class="trends" id="trends"></div>
@@ -142,7 +137,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 47 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 48 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -636,40 +631,53 @@ let tvMade=false;function tab(tv){$('tvBox').hidden=!tv;$('rcBox').hidden=tv;$('
     w.append(sc);$('tvBox').append(w)}}
 $('tabTV').onclick=()=>tab(true);$('tabRC').onclick=()=>tab(false);setTimeout(()=>tab(localStorage.getItem('chartTab')!=='rc'),0);
 // Call log: first Up/Down call each round, with the End prediction certainty; settled from Polymarket US (BRTI) after the round.
-let CL=[];try{CL=JSON.parse(localStorage.getItem('btccallsh')||'[]')}catch(e){}
-const clSave=()=>{try{localStorage.setItem('btccallsh',JSON.stringify(CL.slice(-3000)))}catch(e){}clDraw()};
+// Two logs: graded setup calls, and one End prediction per round (taken a third of the way in; predict_minute.py: calibrated at every minute).
+const LOGS={cl:{key:'btccallsh',title:'Graded calls log',sub:'every B or C call this page makes, settled from Polymarket US',file:'btc-calls-log.json',what:'calls'},
+  ep:{key:'btcpredsh',title:'End prediction log',sub:'one End prediction per round, taken a third of the way in, with how sure it was',file:'btc-end-predictions.json',what:'predictions'}};
+for(const [id,g] of Object.entries(LOGS)){try{g.a=JSON.parse(localStorage.getItem(g.key)||'[]')}catch(e){g.a=[]}
+  $('logs').insertAdjacentHTML('beforeend',`<h3 style="margin-top:14px">${g.title}<small>${g.sub}</small></h3><div id="${id}Stats" class="tiles" style="margin:6px 0 8px"></div><div id="${id}Split" class="note"></div>
+  <svg id="${id}Chart" viewBox="0 0 600 160" preserveAspectRatio="none" style="width:100%;height:160px;background:var(--card);border:1px solid var(--rule);border-radius:8px" role="img" aria-label="${g.title}: paper profit over time"></svg>
+  <div id="${id}Bands" class="chips" style="margin:8px 0"></div><div style="overflow-x:auto"><table id="${id}Tab" class="logtab" style="width:100%;font-size:12px"></table></div>
+  <div class="chips" style="margin:4px 0"><button type="button" id="${id}X">Export ${g.what}</button><button type="button" id="${id}Clr">Clear ${g.what}</button></div>`);
+  $(id+'X').onclick=()=>{const blob=new Blob([JSON.stringify({v:1,[g.what]:g.a})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=g.file;document.body.append(a);a.click();a.remove()};
+  $(id+'Clr').onclick=()=>{const b=$(id+'Clr');if(b.dataset.sure){g.a=[];logSave(id);b.textContent='Clear '+g.what;delete b.dataset.sure}else{b.dataset.sure=1;b.textContent='Tap again to clear all '+g.what}}}
+let WAITS=[];try{WAITS=JSON.parse(localStorage.getItem('btcwaitsh')||'[]')}catch(e){}
+const logSave=id=>{const g=LOGS[id];try{localStorage.setItem(g.key,JSON.stringify(g.a.slice(-3000)))}catch(e){}logDraw(id)};
 const clPL=r=>r.win==null||!r.ask?0:(r.win===r.side?1:0)-r.ask-0.07*r.ask*(1-r.ask); // 1 share, held to the end, fee in
-function clTick(){const c=L.call,now=Date.now()/1e3;
-  if(c&&L.start&&!CL.some(r=>r.s===L.start)){const p=endPred(),ask=c.side==='Up'?L.up:(L.upBid?1-L.upBid:null),mk=L.up&&L.upBid?(L.up+L.upBid)/2:null;
-    if(ask){CL.push({s:L.start,t:Math.round(now),min:Math.floor((now-L.start)/60)+1,side:c.side,grade:c.grade,name:c.name,ask:+ask.toFixed(3),cert:p==null?null:+((c.side==='Up'?p:1-p)*100).toFixed(1),mkt:mk==null?null:+((c.side==='Up'?mk:1-mk)*100).toFixed(1)});clSave()}}
-  if(now-(L.clChk||0)<20)return;L.clChk=now;
-  for(const r of CL.filter(r=>r.win==null&&now>r.s+3600+45).sort((a,b)=>(a.chk||0)-(b.chk||0)).slice(0,3)){r.chk=now; // no give-up: keeps asking (oldest-checked first) until Polymarket US posts the settlement
-   
-    getJ('https://gateway.polymarket.us/v1/events/slug/'+usSlug(r.s)).then(j=>{const a=(((j.event||{}).markets||[])[0]||{}).assetPriceTerms||{},st=a.settlementPrice&&+a.settlementPrice.value,pt=a.priceToBeat&&+a.priceToBeat.value;
-      if(st>0&&pt>0){r.win=st>=pt?'Up':'Down';clSave()}}).catch(()=>{})}}
-function clDraw(){const done=CL.filter(r=>r.win!=null).sort((a,b)=>a.s-b.s),n=done.length,w=done.filter(r=>r.win===r.side).length,pl=done.reduce((a,r)=>a+clPL(r),0),cost=done.reduce((a,r)=>a+r.ask,0);
+function logEntry(side,extra){const now=Date.now()/1e3,p=endPred(),ask=side==='Up'?L.up:(L.upBid?1-L.upBid:null),mk=L.up&&L.upBid?(L.up+L.upBid)/2:null;
+  return ask?{s:L.start,t:Math.round(now),min:Math.floor((now-L.start)/60)+1,side,ask:+ask.toFixed(3),cert:p==null?null:+((side==='Up'?p:1-p)*100).toFixed(1),mkt:mk==null?null:+((side==='Up'?mk:1-mk)*100).toFixed(1),...extra}:null}
+function clTick(){const c=L.call,now=Date.now()/1e3,CL=LOGS.cl.a,EL=LOGS.ep.a,el=now-L.start;
+  if(L.start&&L.lastR!==L.start){if(L.lastR&&L.seenFrom!=null&&L.seenFrom<450&&!CL.some(r=>r.s===L.lastR)&&!WAITS.includes(L.lastR)){WAITS.push(L.lastR);WAITS=WAITS.slice(-3000);try{localStorage.setItem('btcwaitsh',JSON.stringify(WAITS))}catch(e){}logDraw('cl')}
+    L.lastR=L.start;L.seenFrom=el}
+  if(c&&L.start&&!CL.some(r=>r.s===L.start)){const e=logEntry(c.side,{grade:c.grade,name:c.name});if(e){CL.push(e);logSave('cl')}}
+  if(L.start&&el>=3600/3&&el<3600*0.6&&!EL.some(r=>r.s===L.start)){const p=endPred();if(p!=null){const e=logEntry(p>=0.5?'Up':'Down',{});if(e){EL.push(e);logSave('ep')}}}
+  if(now-(L.clChk||0)<20)return;L.clChk=now;const pend=[...CL,...EL].filter(r=>r.win==null&&now>r.s+3600+45),rs=[...new Set(pend.map(r=>r.s))].sort((a,b)=>(L.chk?.[a]||0)-(L.chk?.[b]||0)).slice(0,3);
+  for(const st of rs){(L.chk=L.chk||{})[st]=now; // no give-up: keeps asking until Polymarket US posts the settlement
+    getJ('https://gateway.polymarket.us/v1/events/slug/'+usSlug(st)).then(j=>{const a=(((j.event||{}).markets||[])[0]||{}).assetPriceTerms||{},se=a.settlementPrice&&+a.settlementPrice.value,pt=a.priceToBeat&&+a.priceToBeat.value;
+      if(se>0&&pt>0){const w=se>=pt?'Up':'Down';for(const id in LOGS){let ch=0;for(const r of LOGS[id].a)if(r.s===st&&r.win==null){r.win=w;ch=1}if(ch)logSave(id)}}}).catch(()=>{})}}
+function logDraw(id){const g=LOGS[id],A=g.a,isC=id==='cl',done=A.filter(r=>r.win!=null).sort((a,b)=>a.s-b.s),n=done.length,w=done.filter(r=>r.win===r.side).length,pl=done.reduce((a,r)=>a+clPL(r),0),cost=done.reduce((a,r)=>a+r.ask,0);
   const col=v=>v>0?UP:v<0?DN:'var(--ink)',sg=v=>(v>=0?'+':'−')+'$'+Math.abs(v).toFixed(2),tile=(l,v,c,sub)=>`<div class="tile"><small>${l}</small><b style="color:${c}">${v}</b>${sub?`<small>${sub}</small>`:''}</div>`;
-  $('clStats').innerHTML=tile('Calls logged',CL.length,'var(--ink)',`${n} settled, ${CL.length-n} pending`)+tile('Right',n?Math.round(w/n*100)+'%':'–',n?(w/n>=0.5?UP:DN):'var(--ink)',`${w} won · ${n-w} lost`)
-    +tile('Paper profit',n?sg(pl):'–',col(pl),'1 share per call')+tile('Per $ spent',cost?(pl>=0?'+':'')+(pl/cost*100).toFixed(1)+'%':'–',col(pl),'after fees');
-  const gs=g=>{const d=done.filter(r=>g==='B'?r.grade!=='C':r.grade==='C'),k=d.filter(r=>r.win===r.side).length,v=d.reduce((a,r)=>a+clPL(r),0);return d.length?`<span style="color:${col(v)}">${g} calls: ${k}/${d.length} right, ${sg(v)}</span>`:''};
-  $('clSplit').innerHTML=CL.length?[gs('B'),gs('C')].filter(Boolean).join(' · '):'No calls logged yet. Every Up/Down call the page makes is saved here automatically, then marked right or wrong once Polymarket US settles the round. Keep this page open.';
+  const avgC=done.filter(r=>r.cert!=null),ac=avgC.length?avgC.reduce((a,r)=>a+r.cert,0)/avgC.length:null;
+  $(id+'Stats').innerHTML=tile(isC?'Calls logged':'Predictions',A.length,'var(--ink)',`${n} settled, ${A.length-n} pending`+(isC?` · ${WAITS.length} rounds waited`:''))+tile('Right',n?Math.round(w/n*100)+'%':'–',n?(w/n>=0.5?UP:DN):'var(--ink)',`${w} won · ${n-w} lost`+(!isC&&ac!=null?` · said ${Math.round(ac)}% on average`:''))
+    +tile('Paper profit',n?sg(pl):'–',col(pl),'1 share per '+(isC?'call':'prediction'))+tile('Per $ spent',cost?(pl>=0?'+':'')+(pl/cost*100).toFixed(1)+'%':'–',col(pl),'after fees');
+  const gs=k_=>{const d=done.filter(r=>k_==='B'?r.grade!=='C':r.grade==='C'),k=d.filter(r=>r.win===r.side).length,v=d.reduce((a,r)=>a+clPL(r),0);return d.length?`<span style="color:${col(v)}">${k_} calls: ${k}/${d.length} right, ${sg(v)}</span>`:''};
+  $(id+'Split').innerHTML=!A.length?(isC?'No calls logged yet. Every B or C call the page makes is saved here, then marked right or wrong once Polymarket US settles the round. Keep this page open.':'No predictions logged yet. A third of the way into each round the page saves its End prediction and how sure it is, then marks it right or wrong at the end. Keep this page open.')
+    :isC?[gs('B'),gs('C')].filter(Boolean).join(' · '):'Paper profit assumes buying 1 share of the predicted side at the market price when the prediction was logged.';
   let cum=0;const pts=[0,...done.map(r=>cum+=clPL(r))],lo=Math.min(0,...pts),hi=Math.max(0.01,...pts),X=i=>pts.length>1?i/(pts.length-1)*588+6:300,Y=v=>150-(v-lo)/(hi-lo||1)*136,z=Y(0);
-  let svg=`<defs><clipPath id="clUpC"><rect x="0" y="0" width="600" height="${z}"/></clipPath><clipPath id="clDnC"><rect x="0" y="${z}" width="600" height="${160-z}"/></clipPath></defs><line x1="0" x2="600" y1="${z}" y2="${z}" stroke="#777" stroke-dasharray="4 4"/>`;
+  let svg=`<defs><clipPath id="${id}UpC"><rect x="0" y="0" width="600" height="${z}"/></clipPath><clipPath id="${id}DnC"><rect x="0" y="${z}" width="600" height="${160-z}"/></clipPath></defs><line x1="0" x2="600" y1="${z}" y2="${z}" stroke="#777" stroke-dasharray="4 4"/>`;
   if(pts.length>1){const ln=pts.map((v,i)=>X(i)+','+Y(v)).join(' '),ar=`${X(0)},${z} ${ln} ${X(pts.length-1)},${z}`;
-    svg+=`<polygon points="${ar}" fill="${UP}" fill-opacity=".18" clip-path="url(#clUpC)"/><polygon points="${ar}" fill="${DN}" fill-opacity=".18" clip-path="url(#clDnC)"/>`
-      +`<polyline fill="none" stroke="${UP}" stroke-width="2.5" points="${ln}" clip-path="url(#clUpC)"/><polyline fill="none" stroke="${DN}" stroke-width="2.5" points="${ln}" clip-path="url(#clDnC)"/>`
+    svg+=`<polygon points="${ar}" fill="${UP}" fill-opacity=".18" clip-path="url(#${id}UpC)"/><polygon points="${ar}" fill="${DN}" fill-opacity=".18" clip-path="url(#${id}DnC)"/>`
+      +`<polyline fill="none" stroke="${UP}" stroke-width="2.5" points="${ln}" clip-path="url(#${id}UpC)"/><polyline fill="none" stroke="${DN}" stroke-width="2.5" points="${ln}" clip-path="url(#${id}DnC)"/>`
       +done.map((r,i)=>`<circle cx="${X(i+1)}" cy="${Y(pts[i+1])}" r="3.5" fill="${clPL(r)>0?UP:DN}"/>`).join('')}
-  $('clChart').innerHTML=svg+`<text x="8" y="16" fill="${col(pl)}" font-size="13" font-weight="700">${n?sg(pl):'no settled calls yet'}</text>`;
+  $(id+'Chart').innerHTML=svg+`<text x="8" y="16" fill="${col(pl)}" font-size="13" font-weight="700">${n?sg(pl):'nothing settled yet'}</text>`;
   const chip=(t,ok)=>`<span class="clchip" style="background:${ok?UP:DN}22;color:${ok?UP:DN};border:1px solid ${ok?UP:DN}">${t}</span>`;
   const bands=[[50,60],[60,70],[70,80],[80,90],[90,101]].map(([a,b])=>{const d=done.filter(r=>r.cert!=null&&r.cert>=a&&r.cert<b),k=d.filter(r=>r.win===r.side).length;return d.length?chip(`said ${a}–${Math.min(b,100)}%: right ${k}/${d.length} (${Math.round(k/d.length*100)}%)`,k/d.length*100>=a):null}).filter(Boolean);
   const under=done.filter(r=>r.cert!=null&&r.cert<50),uk=under.filter(r=>r.win===r.side).length;if(under.length)bands.push(chip(`against our own %: right ${uk}/${under.length}`,uk/under.length>=0.5));
-  $('clBands').innerHTML=bands.length?'<small class="note" style="align-self:center">Certainty check:</small>'+bands.join(''):'';
+  $(id+'Bands').innerHTML=bands.length?'<small class="note" style="align-self:center">Certainty check:</small>'+bands.join(''):'';
   const f=t=>new Date(t*1e3).toLocaleString([],{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'});
-  $('clTab').innerHTML='<tr><th align="left">Round</th><th>Call</th><th>Grade</th><th>Paid</th><th>Our %</th><th>Market %</th><th>Result</th></tr>'+CL.slice(-12).reverse().map(r=>{const res=r.win==null?null:r.win===r.side,bg=res==null?'':`background:${res?UP:DN}1f`;
-    return `<tr style="${bg}"><td>${f(r.s)} · min ${r.min}</td><td align="center" style="color:${r.side==='Up'?UP:DN};font-weight:800">${r.side==='Up'?'▲ UP':'▼ DOWN'}</td><td align="center">${r.grade}</td><td align="center">${Math.round(r.ask*100)}¢</td><td align="center">${r.cert??'–'}</td><td align="center">${r.mkt??'–'}</td><td align="center" style="font-weight:800;color:${res==null?'var(--mute)':res?UP:DN}">${res==null?'pending':res?'WON '+sg(clPL(r)):'LOST '+sg(clPL(r))}</td></tr>`}).join('')}
-$('clX').onclick=()=>{const blob=new Blob([JSON.stringify({v:1,calls:CL})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='btc-calls-log.json';document.body.append(a);a.click();a.remove()};
-$('clClr').onclick=()=>{if($('clClr').dataset.sure){CL=[];clSave();$('clClr').textContent='Clear call log';delete $('clClr').dataset.sure}else{$('clClr').dataset.sure=1;$('clClr').textContent='Tap again to clear all calls'}};
-clDraw();
+  $(id+'Tab').innerHTML=`<tr><th align="left">Round</th><th>${isC?'Call':'Prediction'}</th>${isC?'<th>Grade</th>':''}<th>Sure</th><th>Market</th><th>Paid</th><th>Result</th></tr>`+A.slice(-12).reverse().map(r=>{const res=r.win==null?null:r.win===r.side,bg=res==null?'':`background:${res?UP:DN}1f`;
+    return `<tr style="${bg}"><td>${f(r.s)} · min ${r.min}</td><td align="center" style="color:${r.side==='Up'?UP:DN};font-weight:800">${r.side==='Up'?'▲ UP':'▼ DOWN'}</td>${isC?`<td align="center">${r.grade}</td>`:''}<td align="center" style="font-weight:800">${r.cert!=null?r.cert+'%':'–'}</td><td align="center">${r.mkt!=null?r.mkt+'%':'–'}</td><td align="center">${Math.round(r.ask*100)}¢</td><td align="center" style="font-weight:800;color:${res==null?'var(--mute)':res?UP:DN}">${res==null?'pending':res?'WON '+sg(clPL(r)):'LOST '+sg(clPL(r))}</td></tr>`}).join('')}
+logDraw('cl');logDraw('ep');
 function dashTick(){epShow();clTick();scalpWatch();const t=id=>$(id).textContent;$('dPx').textContent=t('px');$('dTg').textContent=t('tg');$('dTgS').textContent=t('t_tg')||'…';$('dMn').textContent=t('mn');
   const now=Date.now()/1e3,tk=(L.ticks||[]).filter(x=>x[0]>now-60);
   $('dEst').textContent=tk.length?usd(tk.reduce((a,x)=>a+x[1],0)/tk.length):'–';
