@@ -142,7 +142,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 46 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 47 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -643,7 +643,8 @@ function clTick(){const c=L.call,now=Date.now()/1e3;
   if(c&&L.start&&!CL.some(r=>r.s===L.start)){const p=endPred(),ask=c.side==='Up'?L.up:(L.upBid?1-L.upBid:null),mk=L.up&&L.upBid?(L.up+L.upBid)/2:null;
     if(ask){CL.push({s:L.start,t:Math.round(now),min:Math.floor((now-L.start)/60)+1,side:c.side,grade:c.grade,name:c.name,ask:+ask.toFixed(3),cert:p==null?null:+((c.side==='Up'?p:1-p)*100).toFixed(1),mkt:mk==null?null:+((c.side==='Up'?mk:1-mk)*100).toFixed(1)});clSave()}}
   if(now-(L.clChk||0)<20)return;L.clChk=now;
-  for(const r of CL.filter(r=>r.win==null&&now>r.s+300+45&&(r.tries||0)<20).slice(0,3)){r.tries=(r.tries||0)+1;
+  for(const r of CL.filter(r=>r.win==null&&now>r.s+300+45).sort((a,b)=>(a.chk||0)-(b.chk||0)).slice(0,3)){r.chk=now; // no give-up: keeps asking (oldest-checked first) until Polymarket US posts the settlement
+   
     getJ('https://gateway.polymarket.us/v1/events/slug/'+usSlug(r.s)).then(j=>{const a=(((j.event||{}).markets||[])[0]||{}).assetPriceTerms||{},st=a.settlementPrice&&+a.settlementPrice.value,pt=a.priceToBeat&&+a.priceToBeat.value;
       if(st>0&&pt>0){r.win=st>=pt?'Up':'Down';clSave()}}).catch(()=>{})}}
 function clDraw(){const done=CL.filter(r=>r.win!=null).sort((a,b)=>a.s-b.s),n=done.length,w=done.filter(r=>r.win===r.side).length,pl=done.reduce((a,r)=>a+clPL(r),0),cost=done.reduce((a,r)=>a+r.ask,0);
