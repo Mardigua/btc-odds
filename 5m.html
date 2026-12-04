@@ -83,6 +83,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   <div class="trends" id="trends"></div>
 </div>
 <div class="card"><h3 style="text-align:center">END PREDICTION</h3>
+  <div id="ep" style="text-align:center;margin:2px 0 12px"><b id="epTx" style="font:800 34px/1.1 Inter,sans-serif">–</b><div style="height:8px;border-radius:4px;background:var(--rule);margin:6px 0"><div id="epBar" style="height:8px;border-radius:4px;width:50%;background:var(--mute)"></div></div><div id="epMk" style="font-size:14px;font-weight:700"></div><small id="epSub" class="note" style="display:block"></small></div>
   <div class="ring" id="ring"><b id="ringTx">WAIT</b><small id="ringSub">loading</small></div>
   <div id="act" style="margin:8px 0;padding:14px;border-radius:8px;font:700 17px/1.35 Inter,sans-serif;text-align:center;background:var(--card)">NO TRADE</div>
   <div class="note" style="margin:0 0 8px;text-align:center"><label>My bankroll $<input id="bank" inputmode="decimal" size="5" style="width:5em"></label> <span id="stake"></span></div>
@@ -132,7 +133,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 41 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 42 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -216,7 +217,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 </details>
 </div>
 
-<script src="lwc-4.2.0.js?v=41"></script>
+<script src="lwc-4.2.0.js?v=42"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -600,7 +601,22 @@ function scalpWatch(){const el=$('scalp'),now=Date.now()/1e3,left=L.start+300-no
     if(ask<=0.30&&ask>=0.10){const t=0.70;out.push(`C SCALP · BUY ${sd} at ${pc(ask)} · SELL at ${pc(t)} · STOP: none, hold to settle. Cheap side: reached 70% only 37% of the time; lost 9.8% per $ on 2,918 past tries.`)}
     else if(ask-ask0>=0.05){const t=bidFor(paid+0.15);if(t)out.push(`C SCALP · BUY ${sd} at ${pc(ask)} · SELL at ${pc(t)} · STOP: none (stops lost more). Price jumped ${Math.round((ask-ask0)*100)}¢ in a minute: lost 2.1% per $ on 2,243 past tries, best of 324 scalp rules.`)}}
   el.innerHTML=out.length?out.map(x=>`<div style="margin:2px 0">${x}</div>`).join(''):'No scalp setup right now. None of 324 scalp rules made money in tests, so any scalp here is grade C.'}
-function dashTick(){scalpWatch();const t=id=>$(id).textContent;$('dPx').textContent=t('px');$('dTg').textContent=t('tg');$('dTgS').textContent=t('t_tg')||'…';$('dMn').textContent=t('mn');
+// End prediction (predict.py): logistic model on the fair-odds z, graded setups and trends, calibrated on past Polymarket US rounds.
+let EP={"w": {"bias": 0.0127, "z": 2.3225, "setB": 0.3232, "setC": 0.0253, "tr15": 0.0728, "tr60": -0.0236}, "cal": [[0.5, 0.6, 367, 52.3], [0.6, 0.7, 383, 65.0], [0.7, 0.8, 407, 73.2], [0.8, 0.9, 428, 81.5], [0.9, 1.0, 971, 95.5]], "dis": [381, 80.1], "n": 1929, "B": ["Above upper Bollinger band", "Breakout above resistance (fade)", "Just above support", "Z-score over 2.5 (stretched up, fade)"]};
+function endPred(){const [S]=pxNow(),[K]=tgNow(),R=5*60,m=L.start?(L.start+R-Date.now()/1e3)/60:0,c=L.c;
+  if(!(S&&K&&L.sig&&m>0&&c&&c.length>70))return null;const i=c.length-2,cl=k=>c[i-k][4],q=Math.sqrt(15.0),cp=x=>Math.max(-5,Math.min(5,x));
+  const z=cp(Math.log(S/K)/(L.sig*Math.sqrt(m))),act=L.act||[];let sb=0,sc=0;
+  for(const n of act){const g=GR[n];if(!g||/^Math/.test(n))continue;const sd=g[0]==='U'?1:-1;if(EP.B.includes(n))sb+=sd;else sc+=sd}
+  const w=EP.w,x=w.bias+w.z*z+w.setB*sb+w.setC*sc+w.tr15*cp(Math.log(cl(0)/cl(15))/(L.sig*q))+w.tr60*cp(Math.log(cl(0)/cl(60))/(L.sig*Math.sqrt(60)));
+  return 1/(1+Math.exp(-x))}
+function epShow(){const p=endPred(),mk=L.up&&L.upBid?(L.up+L.upBid)/2:L.up||null;
+  if(p==null){$('epTx').textContent='–';$('epMk').textContent='';$('epSub').textContent='Waiting for BTC price, price to beat and volatility.';return}
+  const up=p>=0.5,pp=up?p:1-p,b=EP.cal.find(r=>pp>=r[0]&&pp<r[1])||EP.cal[EP.cal.length-1];
+  $('epTx').textContent=(up?'UP ':'DOWN ')+(pp*100).toFixed(1)+'%';$('epTx').style.color=up?UP:DN;$('epBar').style.width=(pp*100)+'%';$('epBar').style.background=up?UP:DN;
+  let t='';if(mk){const ms=mk>=0.5,mp=Math.round((ms?mk:1-mk)*100);t=`Polymarket says ${ms?'UP':'DOWN'} ${mp}%`+(ms===up?(Math.abs(p-mk)<0.05?' · agrees':` · we're ${Math.abs(Math.round((p-mk)*100))} points ${(p-mk>0)===up?'more':'less'} sure`):' · DISAGREES')}
+  $('epMk').textContent=t;$('epMk').style.color=mk&&(mk>=0.5)!==up?'#f0a500':'';
+  $('epSub').textContent=`Our guess from every indicator (price vs price to beat, time left, graded setups, trends). Tested on ${EP.n.toLocaleString()} Polymarket US rounds: when it said ${Math.round(b[0]*100)}–${Math.round(b[1]*100)}% it was right ${b[3]}% of the time. But when it disagreed with the Polymarket price, Polymarket was right ${EP.dis[1]}% of the time, so a disagreement is a warning, not a bet. 1 share max.`}
+function dashTick(){epShow();scalpWatch();const t=id=>$(id).textContent;$('dPx').textContent=t('px');$('dTg').textContent=t('tg');$('dTgS').textContent=t('t_tg')||'…';$('dMn').textContent=t('mn');
   const now=Date.now()/1e3,tk=(L.ticks||[]).filter(x=>x[0]>now-60);
   $('dEst').textContent=tk.length?usd(tk.reduce((a,x)=>a+x[1],0)/tk.length):'–';
   const pq=x=>x==null?'–':Math.round(x*100)+'%';$('qUp').textContent=pq(L.up);$('qSrc').textContent=L.bookSrc==='Polymarket US'?'(US)':'(main site)';$('qDn').textContent=pq(L.upBid?1-L.upBid:null);
