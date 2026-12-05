@@ -57,10 +57,10 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 .logtab td,.logtab th{padding:6px 6px;border-bottom:1px solid var(--rule)}.logtab th{color:var(--mute);font-weight:600}.clchip{border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700}
 .tile small{display:block;font-size:12px;color:var(--mute)}.tile b{display:block;font:800 clamp(18px,4.6vw,26px)/1.2 Inter,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dgrid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}@media(min-width:900px){.dgrid{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
-.card h3{font:800 14px/1.2 Inter,sans-serif;margin:2px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--rule);letter-spacing:.04em;text-transform:uppercase}.tile,.card{border-color:#3d414a!important;box-shadow:0 1px 0 #0006}.card{padding:14px 16px!important}.sec{border:1px solid #3d414a;border-radius:10px;padding:10px 12px;margin:12px 0 0;background:#1d1f24}.sec>h3:first-child{margin-top:0!important}.fact{border:1px solid #3d414a;border-radius:8px}details{border:1px solid #3d414a;border-radius:10px;padding:8px 12px;margin:8px 0}.trends div,.quotes div,.rev div{border-color:#3d414a!important}.card h3 small{font-weight:400;color:var(--mute);margin-left:6px;letter-spacing:0}
+.card h3{font:800 14px/1.2 Inter,sans-serif;margin:2px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--rule);letter-spacing:.04em;text-transform:uppercase}.tile,.card{border-color:#3d414a!important;box-shadow:0 1px 0 #0006}.card{padding:12px 14px!important}.sec{border:1px solid #3d414a;border-radius:10px;padding:10px 12px;margin:12px 0 0;background:#1d1f24}.sec>h3:first-child{margin-top:0!important}.fact{border:1px solid #3d414a;border-radius:8px}details{border:1px solid #3d414a;border-radius:10px;padding:8px 12px;margin:8px 0}.trends div,.quotes div,.rev div{border-color:#3d414a!important}.card h3 small{font-weight:400;color:var(--mute);margin-left:6px;letter-spacing:0}
 .trends{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}.trends div{border:1px solid var(--rule);border-radius:8px;padding:6px 8px;font-size:12px;color:var(--mute)}.trends b{display:block;font-size:14px;line-height:1.25}
-.pcrow{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);margin-top:12px}.pcrow>.card{background:#1d1f24}.rcol{display:flex;flex-direction:column}@media(max-width:899px){.dgrid>.rcol{order:-1}.rcol .pcrow{order:-1;margin:0 0 12px}}
-.ring{width:120px;height:120px;margin:2px auto 8px;border-radius:50%;border:5px solid var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:0 0 22px rgba(255,255,255,.08)}
+.pcrow2{display:grid;gap:12px;grid-template-columns:1fr 1fr}@media(max-width:560px){.pcrow2{grid-template-columns:1fr}}.pcrow{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);margin-top:10px}.pcrow>.card{background:#1d1f24}.rcol{display:flex;flex-direction:column}@media(max-width:899px){.dgrid>.rcol{order:-1}.rcol .pcrow{order:-1;margin:0 0 12px}}
+.ring{width:100px;height:100px;margin:2px auto 8px;border-radius:50%;border:5px solid var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:0 0 22px rgba(255,255,255,.08)}
 .ring b{font:800 26px/1 Inter,sans-serif}.ring small{font-size:10px;color:var(--mute);letter-spacing:.04em;margin-top:4px;max-width:96px}
 .quotes,.rev{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.quotes div,.rev div{border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--mute)}.quotes b{display:block;font:800 22px/1.2 Inter,sans-serif}
 .rev b{display:block;font:800 15px/1.3 Inter,sans-serif;color:var(--ink);margin:2px 0}
@@ -77,26 +77,35 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 <div><div class="card"><h3>Bitcoin chart<small>1-minute candles, live ticks</small></h3>
   <div class="note" id="tip" hidden></div>
   <div class="chips" style="margin:0 0 6px"><button type="button" id="tabTV">Full TradingView</button><button type="button" id="tabRC">Round chart (price to beat)</button></div>
-  <div id="tvBox" style="height:520px" hidden></div>
+  <div id="tvBox" style="height:440px" hidden></div>
   <div id="rcBox"><div class="fig" id="chartBox" aria-label="Live BTC price chart"></div>
   <div class="chips" style="margin:4px 0"><button type="button" id="rv">Reset chart view</button><button type="button" id="rl">Jump to now</button></div></div>
-  <div class="sec"><div id="dist" style="font:800 26px/1.2 Inter,sans-serif;text-align:center">–</div></div>
+  <div class="sec" style="padding:6px 10px"><div id="dist" style="font:800 20px/1.2 Inter,sans-serif;text-align:center">–</div></div>
   <div class="sec"><h3>Bitcoin trends<small>% change, Coinbase</small></h3>
   <div class="trends" id="trends"></div></div>
-</div></div>
-<div class="card rcol"><div class="sec" style="margin-top:0"><h3 style="text-align:center">Polymarket prices</h3>
+</div>
+<div class="card" style="margin-top:12px"><div class="pcrow2"><div class="sec" style="margin:0"><h3 style="text-align:center">Polymarket prices</h3>
   <div class="quotes" style="margin:0"><div>Polymarket UP buy quote <span id="qSrc" style="font-size:11px"></span><b id="qUp" style="color:var(--teal)">–</b></div><div>Polymarket DOWN buy quote<b id="qDn" style="color:var(--bad)">–</b></div></div>
-  </div><div class="sec"><h3 style="text-align:center">Reversal monitor<small>setups firing now</small></h3>
+</div>
+<div class="sec" style="margin:0"><h3 style="text-align:center">Reversal monitor<small>setups firing now</small></h3>
   <div class="rev"><div>UP<b id="revUp">NO SETUP</b><span id="revUpN"></span></div><div>DOWN<b id="revDn">NO SETUP</b><span id="revDnN"></span></div></div>
-  </div><div class="sec"><h3 style="text-align:center">Scalp watch<small>quick in-and-out</small></h3>
+</div></div>
+<div class="sec"><h3>Limit order<small>check a price before you place it in the Polymarket US app</small></h3>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end">
+    <label class="note">Side<br><select id="loSide" style="min-height:40px"><option>Up</option><option>Down</option></select></label>
+    <label class="note">Limit price (¢)<br><input id="loPx" inputmode="decimal" style="width:6em;min-height:40px"></label>
+    <label class="note">Shares<br><input id="loN" inputmode="decimal" value="1" style="width:5em;min-height:40px"></label></div>
+  <div id="loOut" class="tiles" style="margin:10px 0 6px"></div>
+  <p class="note" id="loNote" style="margin:0"></p></div></div></div>
+<div class="card rcol"><div class="sec" style="margin-top:0"><h3 style="text-align:center">Scalp watch<small>quick in-and-out</small></h3>
   <div id="scalp" style="border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:14px;background:#2e3036;color:#c9cbd1">Watching…</div></div>
 <div class="pcrow">
 <div class="card"><h3 style="text-align:center">End prediction</h3>
-  <div id="ep" style="text-align:center;margin:2px 0 12px"><b id="epTx" style="font:900 38px/1.05 Inter,sans-serif;letter-spacing:-.01em">–</b><div style="height:8px;border-radius:4px;background:var(--rule);margin:6px 0"><div id="epBar" style="height:8px;border-radius:4px;width:50%;background:var(--mute)"></div></div><div id="epMk" style="font-size:14px;font-weight:700"></div><small id="epSub" class="note" style="display:block;font-size:12px;line-height:1.4"></small></div>
+  <div id="ep" style="text-align:center;margin:0"><b id="epTx" style="font:900 38px/1.05 Inter,sans-serif;letter-spacing:-.01em">–</b><div style="height:8px;border-radius:4px;background:var(--rule);margin:6px 0"><div id="epBar" style="height:8px;border-radius:4px;width:50%;background:var(--mute)"></div></div><div id="epMk" style="font-size:14px;font-weight:700"></div><small id="epSub" class="note" style="display:block;font-size:11px;line-height:1.35"></small></div>
 </div>
 <div class="card"><h3 style="text-align:center">The call<small>this round</small></h3>
-  <div class="ring" id="ring"><b id="ringTx">WAIT</b><small id="ringSub">loading</small></div>
-  <div id="act" style="margin:6px 0;padding:10px;border-radius:8px;font:700 14px/1.35 Inter,sans-serif;max-height:7.5em;overflow:auto;text-align:center;background:var(--card)">NO TRADE</div>
+  <div style="display:flex;gap:10px;align-items:center"><div class="ring" id="ring" style="flex:none;margin:0"><b id="ringTx">WAIT</b><small id="ringSub">loading</small></div>
+  <div id="act" style="flex:1;margin:0;padding:10px;border-radius:8px;font:700 14px/1.35 Inter,sans-serif;max-height:7.5em;overflow:auto;text-align:center;background:var(--card)">NO TRADE</div></div>
   <div class="note" style="margin:0 0 8px;text-align:center"><label>My bankroll $<input id="bank" inputmode="decimal" size="5" style="width:5em"></label> <span id="stake"></span></div>
   <div id="soldRow" hidden style="margin:0 0 8px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap"><button type="button" class="main" id="soldBtn">I sold</button><label>at <input id="soldPx" inputmode="numeric" size="3" style="width:4em">¢ per share</label></div>
   </div>
@@ -142,7 +151,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 54 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 55 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -696,7 +705,15 @@ async function obTick(){const m=L.usMkt,now=Date.now()/1e3;if(!m||!L.start||now-
     if(OB.rows.length>OBMAX)OB.rows.splice(0,OB.rows.length-OBMAX);if(OB.rows.length%6===1)try{localStorage.setItem('btcbook',JSON.stringify(OB))}catch(e){OB.rows.splice(0,1000)}
     $('obMsg').textContent=`${OB.rows.length} snapshots recorded (long side = ${m.longIsUp?'Up':'not confirmed Up'}).`}catch(e){$('obMsg').textContent='Order book not readable: '+e.message}}
 $('obX').onclick=()=>{const blob=new Blob([JSON.stringify({v:1,cols:['t','round','sec','btc','bids','asks'],...OB})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='btc-orderbook-15m.json';document.body.append(a);a.click();a.remove()};
-function dashTick(){epShow();obTick();clTick();scalpWatch();const t=id=>$(id).textContent;$('dPx').textContent=t('px');$('dTg').textContent=t('tg');$('dTgS').textContent=t('t_tg')||'…';$('dMn').textContent=t('mn');
+function loCalc(){const side=$('loSide').value,px=+$('loPx').value/100,n=+$('loN').value||0,ask=side==='Up'?L.up:(L.upBid?1-L.upBid:null),p=endPred(),ch=p==null?null:(side==='Up'?p:1-p);
+  const tile=(l,v,c,sub)=>`<div class="tile"><small>${l}</small><b style="color:${c||'var(--ink)'};font-size:20px">${v}</b>${sub?`<small>${sub}</small>`:''}</div>`,usd2=v=>'$'+v.toFixed(2);
+  if(!(px>0&&px<1&&n>0)){$('loOut').innerHTML='';$('loNote').textContent=`Type a limit price under 100¢. ${side} costs ${ask?Math.round(ask*100)+'¢':'–'} right now.`;return}
+  const fee=0.07*px*(1-px)*n,cost=px*n,win=n-cost-fee,fills=ask&&px>=ask;
+  $('loOut').innerHTML=tile('Cost',usd2(cost),null,`plus about ${usd2(fee)} fee if it fills at once`)+tile('If it wins',(win>=0?'+':'')+usd2(win),UP,`pays ${usd2(n)}`)+tile('If it loses','−'+usd2(cost+fee),DN)
+    +tile('Fills now?',fills?'YES':'NO',fills?UP:'var(--yel)',ask?`${side} costs ${Math.round(ask*100)}¢ now`:'no seller right now');
+  $('loNote').textContent=(ch!=null?`Our End prediction gives ${side} ${Math.round(ch*100)}%, so at ${Math.round(px*100)}¢ this is ${ch>px?'cheaper':'dearer'} than our estimate. `:'')+'In our tests on 30 days of Polymarket US rounds, limit orders below the price filled mostly on the rounds that then lost, and paying the asking price did better. 1 share max.'}
+for(const k of ['loSide','loPx','loN'])$(k).addEventListener('input',loCalc);
+function dashTick(){epShow();loCalc();obTick();clTick();scalpWatch();const t=id=>$(id).textContent;$('dPx').textContent=t('px');$('dTg').textContent=t('tg');$('dTgS').textContent=t('t_tg')||'…';$('dMn').textContent=t('mn');
   const now=Date.now()/1e3,tk=(L.ticks||[]).filter(x=>x[0]>now-60);
   $('dEst').textContent=tk.length?usd(tk.reduce((a,x)=>a+x[1],0)/tk.length):'–';
   const pq=x=>x==null?'–':Math.round(x*100)+'%';$('qUp').textContent=pq(L.up);$('qSrc').textContent=L.bookSrc==='Polymarket US'?'(US)':'(main site)';$('qDn').textContent=pq(L.upBid?1-L.upBid:null);
@@ -719,7 +736,7 @@ let cur=null;
 function show(id,v,tag,txt){$(id).textContent=v;$('t_'+id).textContent=txt;$('t_'+id).className='tag '+tag}
 function calc(){
   const oT=num($('o_tg').value),oU=num($('o_up').value);
-  const [tg0,tgSrc]=tgNow(),[S,pxSrc]=pxNow(),K=oT??tg0,u=oU!=null?oU/100:L.up,m=Math.max(0,(L.start+900-Date.now()/1e3)/60);
+  const [tg0,tgSrc]=tgNow(),[S,pxSrc]=pxNow(),K=oT??tg0,u=oU!=null?oU/100:(L.up??(L.upBid?Math.min(0.995,L.upBid+0.005):null)),m=Math.max(0,(L.start+900-Date.now()/1e3)/60);
   show('px',S?usd(S):'–','live',pxSrc);
   show('tg',K?usd(K):'–',oT!=null?'man':tgSrc==='approx'?'man':'live',oT!=null?'yours':tgSrc);
   show('up',u?Math.round(u*100)+'¢':'–',oU!=null?'man':'live',oU!=null?'yours':u?'live':'');
