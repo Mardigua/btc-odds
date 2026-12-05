@@ -59,7 +59,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 .dgrid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}@media(min-width:900px){.dgrid{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
 .card h3{font:800 14px/1.2 Inter,sans-serif;margin:2px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--rule);letter-spacing:.04em;text-transform:uppercase}.tile,.card{border-color:#3d414a!important;box-shadow:0 1px 0 #0006}.card{padding:14px 16px!important}.sec{border:1px solid #3d414a;border-radius:10px;padding:10px 12px;margin:12px 0 0;background:#1d1f24}.sec>h3:first-child{margin-top:0!important}.fact{border:1px solid #3d414a;border-radius:8px}details{border:1px solid #3d414a;border-radius:10px;padding:8px 12px;margin:8px 0}.trends div,.quotes div,.rev div{border-color:#3d414a!important}.card h3 small{font-weight:400;color:var(--mute);margin-left:6px;letter-spacing:0}
 .trends{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}.trends div{border:1px solid var(--rule);border-radius:8px;padding:6px 8px;font-size:12px;color:var(--mute)}.trends b{display:block;font-size:14px;line-height:1.25}
-.pcrow{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-bottom:12px}@media(max-width:560px){.pcrow{grid-template-columns:minmax(0,1fr)}}
+.pcrow{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);margin-top:12px}.pcrow>.card{background:#1d1f24}.rcol{display:flex;flex-direction:column}@media(max-width:899px){.dgrid>.rcol{order:-1}.rcol .pcrow{order:-1;margin:0 0 12px}}
 .ring{width:120px;height:120px;margin:2px auto 8px;border-radius:50%;border:5px solid var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:0 0 22px rgba(255,255,255,.08)}
 .ring b{font:800 26px/1 Inter,sans-serif}.ring small{font-size:10px;color:var(--mute);letter-spacing:.04em;margin-top:4px;max-width:96px}
 .quotes,.rev{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.quotes div,.rev div{border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--mute)}.quotes b{display:block;font:800 22px/1.2 Inter,sans-serif}
@@ -75,7 +75,23 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   <div class="tile"><small>Est. settlement (last 60 s average)</small><b id="dEst">–</b></div>
 </div>
 <div class="dgrid">
-<div><div class="pcrow">
+<div><div class="card"><h3>Bitcoin chart<small>1-minute candles, live ticks</small></h3>
+  <div class="note" id="tip" hidden></div>
+  <div class="chips" style="margin:0 0 6px"><button type="button" id="tabTV">Full TradingView</button><button type="button" id="tabRC">Round chart (price to beat)</button></div>
+  <div id="tvBox" style="height:520px" hidden></div>
+  <div id="rcBox"><div class="fig" id="chartBox" aria-label="Live BTC price chart"></div>
+  <div class="chips" style="margin:4px 0"><button type="button" id="rv">Reset chart view</button><button type="button" id="rl">Jump to now</button></div></div>
+  <div class="sec"><div id="dist" style="font:800 26px/1.2 Inter,sans-serif;text-align:center">–</div></div>
+  <div class="sec"><h3>Bitcoin trends<small>% change, Coinbase</small></h3>
+  <div class="trends" id="trends"></div></div>
+</div></div>
+<div class="card rcol"><div class="sec" style="margin-top:0"><h3 style="text-align:center">Polymarket prices</h3>
+  <div class="quotes" style="margin:0"><div>Polymarket UP buy quote <span id="qSrc" style="font-size:11px"></span><b id="qUp" style="color:var(--teal)">–</b></div><div>Polymarket DOWN buy quote<b id="qDn" style="color:var(--bad)">–</b></div></div>
+  </div><div class="sec"><h3 style="text-align:center">Reversal monitor<small>setups firing now</small></h3>
+  <div class="rev"><div>UP<b id="revUp">NO SETUP</b><span id="revUpN"></span></div><div>DOWN<b id="revDn">NO SETUP</b><span id="revDnN"></span></div></div>
+  </div><div class="sec"><h3 style="text-align:center">Scalp watch<small>quick in-and-out</small></h3>
+  <div id="scalp" style="border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:14px;background:#2e3036;color:#c9cbd1">Watching…</div></div>
+<div class="pcrow">
 <div class="card"><h3 style="text-align:center">End prediction</h3>
   <div id="ep" style="text-align:center;margin:2px 0 12px"><b id="epTx" style="font:900 38px/1.05 Inter,sans-serif;letter-spacing:-.01em">–</b><div style="height:8px;border-radius:4px;background:var(--rule);margin:6px 0"><div id="epBar" style="height:8px;border-radius:4px;width:50%;background:var(--mute)"></div></div><div id="epMk" style="font-size:14px;font-weight:700"></div><small id="epSub" class="note" style="display:block;font-size:12px;line-height:1.4"></small></div>
 </div>
@@ -86,22 +102,6 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   <div id="soldRow" hidden style="margin:0 0 8px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap"><button type="button" class="main" id="soldBtn">I sold</button><label>at <input id="soldPx" inputmode="numeric" size="3" style="width:4em">¢ per share</label></div>
   </div>
 </div>
-<div class="card"><h3>Bitcoin chart<small>1-minute candles, live ticks</small></h3>
-  <div class="note" id="tip" hidden></div>
-  <div class="chips" style="margin:0 0 6px"><button type="button" id="tabTV">Full TradingView</button><button type="button" id="tabRC">Round chart (price to beat)</button></div>
-  <div id="tvBox" style="height:520px" hidden></div>
-  <div id="rcBox"><div class="fig" id="chartBox" aria-label="Live BTC price chart"></div>
-  <div class="chips" style="margin:4px 0"><button type="button" id="rv">Reset chart view</button><button type="button" id="rl">Jump to now</button></div></div>
-  <div class="sec"><div id="dist" style="font:800 26px/1.2 Inter,sans-serif;text-align:center">–</div></div>
-  <div class="sec"><h3>Bitcoin trends<small>% change, Coinbase</small></h3>
-  <div class="trends" id="trends"></div></div>
-</div></div>
-<div class="card"><div class="sec" style="margin-top:0"><h3 style="text-align:center">Polymarket prices</h3>
-  <div class="quotes" style="margin:0"><div>Polymarket UP buy quote <span id="qSrc" style="font-size:11px"></span><b id="qUp" style="color:var(--teal)">–</b></div><div>Polymarket DOWN buy quote<b id="qDn" style="color:var(--bad)">–</b></div></div>
-  </div><div class="sec"><h3 style="text-align:center">Reversal monitor<small>setups firing now</small></h3>
-  <div class="rev"><div>UP<b id="revUp">NO SETUP</b><span id="revUpN"></span></div><div>DOWN<b id="revDn">NO SETUP</b><span id="revDnN"></span></div></div>
-  </div><div class="sec"><h3 style="text-align:center">Scalp watch<small>quick in-and-out</small></h3>
-  <div id="scalp" style="border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:14px;background:#2e3036;color:#c9cbd1">Watching…</div></div>
 </div>
 </div>
 <div class="card" style="margin-top:12px"><h3>My logs<small>what the page called and how it turned out</small></h3><div class="chips" style="margin:0 0 10px"><button type="button" id="lgcl">Graded calls</button><button type="button" id="lgep">End predictions</button></div><div id="logs"></div></div>
@@ -143,7 +143,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 52 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 53 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
