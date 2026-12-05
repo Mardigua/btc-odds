@@ -99,7 +99,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   <p class="note" id="loNote" style="margin:0"></p></div></div></div>
 <div class="card rcol"><div class="sec" style="margin-top:0"><h3 style="text-align:center">Scalp watch<small>quick in-and-out</small></h3>
   <div id="bnBox" style="margin:0 0 8px"><div id="bnMsg" style="padding:8px 10px;border-radius:8px;border:1px solid var(--rule);font:900 18px/1.25 Inter,sans-serif;text-align:center;background:#2e3036;color:#c9cbd1">Binance: connecting…</div>
-  <label class="note" style="display:block;text-align:center;font-size:11px;margin-top:2px"><input type="checkbox" id="bnBeep" style="width:14px;height:14px;min-height:0;padding:0;margin:0 4px 0 0;vertical-align:middle"> Beep when the Binance call fires</label></div>
+  <label class="note" style="display:block;text-align:center;font-size:11px;margin-top:2px"><input type="checkbox" id="bnBeep" autocomplete="off" style="width:14px;height:14px;min-height:0;padding:0;margin:0 4px 0 0;vertical-align:middle"> Beep when the Binance call fires</label></div>
   <div id="scalp" style="border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:14px;background:#2e3036;color:#c9cbd1">Watching…</div></div>
 <div class="pcrow">
 <div class="card"><h3 style="text-align:center">End prediction</h3>
@@ -153,7 +153,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 60 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 61 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -554,10 +554,10 @@ function bnSide(){L.bnSd=null;if(!BNON){$('bnBox').hidden=true;return null}bnRou
   const best=fr=>{for(let q=0.70;q>=0.30-1e-9;q-=0.01)if(fr-q-fee(q)>0.10)return q;return null}; // highest price that still clears the 10¢ edge
   let hit=null;if(el>0&&el<900-30)for(const [sd,p,fr] of [['Up',L.up,f],['Down',L.upBid?1-L.upBid:null,1-f]])if(p&&p>=0.30&&p<=0.70&&fr-p-fee(p)>0.10){hit=[sd,p,best(fr),fr-p-fee(p)];break}
   if(!hit)return show('Binance: no edge','#2e3036','#c9cbd1',false,`Binance says Up ${Math.round(f*100)}% · Polymarket Up costs ${L.up?Math.round(L.up*100)+'¢':'–'}${src}`),null;
-  const [sd,p,mx,ed]=hit;if(L.bnFired!==L.start){L.bnFired=L.start;if($('bnBeep').checked)try{const a=new AudioContext(),o=a.createOscillator();o.frequency.value=880;o.connect(a.destination);o.start();o.stop(a.currentTime+0.4)}catch(e){}}
+  const [sd,p,mx,ed]=hit;if(L.bnFired!==L.start){L.bnFired=L.start;if(localStorage.getItem('bnBeep')==='1')try{const a=new AudioContext(),o=a.createOscillator();o.frequency.value=880;o.connect(a.destination);o.start();o.stop(a.currentTime+0.4)}catch(e){}}
   show(`BUY ${sd.toUpperCase()} NOW (Binance edge +${Math.round(ed*100)}¢)`,sd==='Up'?UP:DN,'#fff',true,`Pay up to ${Math.round(mx*100)}¢ (now ${Math.round(p*100)}¢) · hold to the end · 1 share · C test${src}`);
   return L.bnSd=sd}
-$('bnBeep').checked=localStorage.getItem('bnBeep')==='1';$('bnBeep').onchange=()=>localStorage.setItem('bnBeep',$('bnBeep').checked?'1':'0');
+$('bnBeep').checked=localStorage.getItem('bnBeep')==='1';addEventListener('storage',e=>{if(e.key==='bnBeep')$('bnBeep').checked=e.newValue==='1'});addEventListener('pageshow',()=>{$('bnBeep').checked=localStorage.getItem('bnBeep')==='1'});$('bnBeep').onchange=()=>localStorage.setItem('bnBeep',$('bnBeep').checked?'1':'0');
 setTimeout(bnConnect,0);
 function grades(eu,ed){L.eu=eu;L.ed=ed;L.mixed=false;L.call=null;L.band=null;const act=patternsNow();L.act=act;
   for(const [e,sd_] of [[eu,'Up'],[ed,'Down/short']])for(const gp of [12,8,3])if(e!=null&&e>=gp/100){act.push(`Math gap over ${gp}c (${sd_})`);break}
