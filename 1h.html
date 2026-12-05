@@ -5,7 +5,7 @@
 <style>
 :root{color-scheme:dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e7ecec);--mute:light-dark(#5b6168,#9aa6a8);--rule:light-dark(#dde1e4,#25333a);--teal:light-dark(#0b5d63,#4fb7bd);--card:light-dark(#f4f7f7,#13201f);--bad:light-dark(#a1361f,#f08a70);--bg:#17181c;--card:#24262b;--ink:#ececef;--mute:#a3a7b0;--rule:#383b42;--teal:#22c55e;--bad:#ef4444;--yel:#ffd23f}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--box);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(20px,4vw,48px) max(5vw,16px);max-width:1240px;margin:0 auto}
 h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0 0 8px}
 h1{font-size:clamp(30px,5vw,44px)}h2{font-size:26px;margin-top:8px}
@@ -16,11 +16,11 @@ h1{font-size:clamp(30px,5vw,44px)}h2{font-size:26px;margin-top:8px}
 .fact{border-top:1px solid var(--rule);padding-top:8px;font-size:13px;color:var(--mute)}
 .fact b{display:block;font-size:24px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tag{font-size:12px;font-weight:600}.tag.live{color:var(--teal)}.tag.man{color:var(--bad)}
-input{font:16px Inter,sans-serif;padding:8px 10px;min-height:44px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);width:100%;margin-top:4px}
+input{font:16px Inter,sans-serif;padding:8px 10px;min-height:44px;border:1px solid var(--rule);border-radius:8px;background:var(--box);color:var(--ink);width:100%;margin-top:4px}
 input:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--teal);background:var(--bg);color:var(--teal);cursor:pointer}
-button.main{background:var(--teal);color:var(--bg)}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--teal);background:var(--box);color:var(--teal);cursor:pointer}
+button.main{background:var(--teal);color:var(--box)}
 .res{background:var(--card);border-radius:12px;padding:20px}
 .big{font:clamp(48px,11vw,84px)/1 "Libre Caslon Text",Georgia,serif;white-space:nowrap}
 .big small{font:600 16px Inter,sans-serif;color:var(--mute);margin-left:6px}
@@ -67,24 +67,24 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 .rev b{display:block;font:800 15px/1.3 Inter,sans-serif;color:var(--ink);margin:2px 0}
 @keyframes bnFlash{50%{filter:brightness(1.6)}}
 /* v70 dark theme (desktop first) */
-:root{--bg:#05070a;--panel:#090d12;--line:#1e2631;--card:var(--panel);--rule:var(--line);--mute:#8a93a0;--ink:#e9edf2;--teal:var(--accent,#22c55e);--accent:#22c55e;--bad:#ef4444;--yel:#ffd23f}
+:root{--bg:#05070a;--box:#06090d;--panel:#090d12;--line:#1e2631;--card:var(--panel);--rule:var(--line);--mute:#8a93a0;--ink:#e9edf2;--teal:var(--accent,#22c55e);--accent:#22c55e;--bad:#ef4444;--yel:#ffd23f}
 body{background:radial-gradient(1400px 520px at 75% -8%,#ffffff0d 0,transparent 65%),var(--bg)}
 .tile,.card{background:var(--panel)!important;border:1px solid var(--line)!important;box-shadow:none!important;border-radius:12px}
-.sec,.sub{background:var(--bg)!important;border:1px solid var(--line)!important;border-radius:10px}
+.sec,.sub{background:var(--box)!important;border:1px solid var(--line)!important;border-radius:10px}
 .card h3{font:700 11px/1.2 Inter,sans-serif!important;letter-spacing:.16em!important;color:var(--mute)!important;border-bottom:1px solid var(--line)!important}.card h3 small{letter-spacing:.04em;text-transform:none}
 .sub>.lab{letter-spacing:.16em!important;font-size:10px!important}
 .tile small{text-transform:uppercase;letter-spacing:.12em;font-size:10px!important}
 .dash{max-width:1680px}@media(min-width:900px){.dgrid{grid-template-columns:minmax(0,1fr) 460px!important}}
 .dhead b{font:900 24px/1 Inter,sans-serif!important;letter-spacing:.14em!important}
-input,button{background:var(--bg)}button{border-color:var(--accent);color:var(--accent)}button.main{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+input,button{background:var(--box)}button{border-color:var(--accent);color:var(--accent)}button.main{background:var(--accent);border-color:var(--accent);color:var(--box)}
 #thBox{position:fixed;z-index:50;top:60px;right:20px;width:320px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 12px 40px #000a}#thBox label{display:grid;grid-template-columns:1fr 44px 92px;gap:8px;align-items:center;font-size:13px;margin:6px 0}#thBox input{min-height:34px;margin:0;padding:4px 6px;font:13px ui-monospace,monospace}#thBox input[type=color]{padding:0;border:1px solid var(--line);height:34px;cursor:pointer}
 #tbox #ring{display:none}#tbox h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 #act{border-radius:10px!important;transition:background .3s,box-shadow .3s}
 #scalp details{margin:4px 0 0}#scalp summary{min-height:0;font-size:12px}
 </style><script>// colour theme (v72): saved hex codes -> CSS variables. Up/Down are also read by the chart code below.
-const THDEF={bg:'#05070a',panel:'#090d12',line:'#1e2631',ink:'#e9edf2',accent:'#22c55e',up:'#22c55e',dn:'#ef4444',yel:'#ffd23f'};
+const THDEF={bg:'#05070a',box:'#06090d',panel:'#090d12',line:'#1e2631',ink:'#e9edf2',accent:'#22c55e',up:'#22c55e',dn:'#ef4444',yel:'#ffd23f'};
 let THM={...THDEF};try{Object.assign(THM,JSON.parse(localStorage.getItem('btcTheme')||'{}'))}catch(e){}
-function thApply(){const r=document.documentElement.style;for(const k of ['bg','panel','line','ink','accent','yel'])r.setProperty('--'+k,THM[k]);r.setProperty('--bad',THM.dn)}thApply();</script>
+function thApply(){const r=document.documentElement.style;for(const k of ['bg','box','panel','line','ink','accent','yel'])r.setProperty('--'+k,THM[k]);r.setProperty('--bad',THM.dn)}thApply();</script>
 </head><body>
 <style>html.lk body>*:not(#lock){display:none!important}#lock{display:none}html.lk #lock{display:grid}</style>
 <div id="lock" style="min-height:100vh;place-items:center;padding:20px"><form style="background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:24px;max-width:320px;width:100%;text-align:center">
@@ -187,7 +187,7 @@ function thApply(){const r=document.documentElement.style;for(const k of ['bg','
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 73 (optional snow behind the panels). Before that, version 72 (colours you can set with hex codes, gear button at the top). Before that, version 71 (black log download button). Before that, version 70 (darker desktop layout: chart and Trade box side by side at the top, big action panel, TradingView default). Before that, version 69 (outlined sections in the Trade box, coloured outline on the call). Before that, version 68 (Trade box: call, End prediction and scalp line in one box; 4 Candlestick Bible setups; one-tap log download. Before that: chart labels patterns like double top with their tested numbers, order book depth chart).</p>
+  <p class="note">Page version 74 (Background colour no longer changes text boxes; they have their own colour). Before that, version 73 (optional snow behind the panels). Before that, version 72 (colours you can set with hex codes, gear button at the top). Before that, version 71 (black log download button). Before that, version 70 (darker desktop layout: chart and Trade box side by side at the top, big action panel, TradingView default). Before that, version 69 (outlined sections in the Trade box, coloured outline on the call). Before that, version 68 (Trade box: call, End prediction and scalp line in one box; 4 Candlestick Bible setups; one-tap log download. Before that: chart labels patterns like double top with their tested numbers, order book depth chart).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -202,7 +202,7 @@ function thApply(){const r=document.documentElement.style;for(const k of ['bg','
   <div class="verdict" id="grade">Grading setups…</div>
   <div class="verdict" id="pos" hidden></div>
   <div class="chips" style="margin-top:14px"><button type="button" class="main" id="logUp">Log an Up bet</button><button type="button" class="main" id="logDn">Log a Down bet</button></div>
-  <label class="fact" style="margin-top:16px;display:block">Ask Claude about this round<textarea id="q" rows="2" style="font:16px Inter,sans-serif;width:100%;margin-top:4px;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)" placeholder="e.g. Should I worry about the resistance line?"></textarea></label>
+  <label class="fact" style="margin-top:16px;display:block">Ask Claude about this round<textarea id="q" rows="2" style="font:16px Inter,sans-serif;width:100%;margin-top:4px;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--box);color:var(--ink)" placeholder="e.g. Should I worry about the resistance line?"></textarea></label>
   <div class="chips" style="margin-top:8px"><button type="button" id="ask">Ask Claude</button></div>
   <p class="note">Opens Claude in a new tab with your question and a snapshot of everything on this page. It's also copied, so you can paste it if the question box comes up empty.</p>
 </div>
@@ -816,7 +816,7 @@ let tvMade=false;function tab(tv){$('tvBox').hidden=!tv;$('rcBox').hidden=tv;$('
 $('tabTV').onclick=()=>tab(true);$('tabRC').onclick=()=>tab(false);setTimeout(()=>tab(localStorage.getItem('chartTab2')!=='rc'),0);
 // Call log: first Up/Down call each round, with the End prediction certainty; settled from Polymarket US (BRTI) after the round.
 // Two logs: graded setup calls, and one End prediction per round (taken a third of the way in; predict_minute.py: calibrated at every minute).
-const PAGEV=73;
+const PAGEV=74;
 const LOGS={cl:{key:'btccallsh',title:'Graded calls log',sub:'every B or C call this page makes, settled from Polymarket US',file:'btc-calls-log.json',what:'calls'},
   ep:{key:'btcpredsh',title:'End prediction log',sub:'one End prediction per round, taken a third of the way in, with how sure it was',file:'btc-end-predictions.json',what:'predictions'}};
 for(const [id,g] of Object.entries(LOGS)){try{g.a=JSON.parse(localStorage.getItem(g.key)||'[]')}catch(e){g.a=[]}
@@ -1042,7 +1042,7 @@ setInterval(()=>{const nowS=Date.now()/1e3;if(Date.now()-(L.bkAt||0)>=(L.bkGap||
   if(L.px){L.ticks.push([Date.now()/1e3,L.px]);L.ticks=L.ticks.slice(-1200)}liveTick();calc();draw2();rclose();rsample()},1000);
 
 // colour theme panel (v72)
-{const LB={bg:'Background',panel:'Panels',line:'Outlines',ink:'Text',accent:'Accent (buttons)',up:'Up / win',dn:'Down / loss',yel:'Wait / highlight'},ok=v=>/^#[0-9a-f]{6}$/i.test(v);
+{const LB={bg:'Background',box:'Text boxes',panel:'Panels',line:'Outlines',ink:'Text',accent:'Accent (buttons)',up:'Up / win',dn:'Down / loss',yel:'Wait / highlight'},ok=v=>/^#[0-9a-f]{6}$/i.test(v);
  const save=()=>{try{localStorage.setItem('btcTheme',JSON.stringify(THM))}catch(e){}thApply()};
  const draw=()=>{$('thRows').innerHTML=Object.keys(THDEF).map(k=>`<label>${LB[k]}<input type="color" data-k="${k}" value="${THM[k]}" aria-label="${LB[k]} colour"><input data-h="${k}" value="${THM[k]}" maxlength="7" aria-label="${LB[k]} hex code"></label>`).join('')};
  $('thRows').oninput=e=>{const t=e.target,k=t.dataset.k||t.dataset.h;let v=t.value.trim();if(v&&v[0]!=='#')v='#'+v;if(!ok(v)){t.style.borderColor=THM.dn;return}t.style.borderColor='';THM[k]=v.toLowerCase();
