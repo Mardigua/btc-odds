@@ -65,7 +65,22 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 .ring b{font:800 26px/1 Inter,sans-serif}.ring small{font-size:10px;color:var(--mute);letter-spacing:.04em;margin-top:4px;max-width:96px}
 .quotes,.rev{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.quotes div,.rev div{border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--mute)}.quotes b{display:block;font:800 22px/1.2 Inter,sans-serif}
 .rev b{display:block;font:800 15px/1.3 Inter,sans-serif;color:var(--ink);margin:2px 0}
-@keyframes bnFlash{50%{filter:brightness(1.6)}}</style></head><body>
+@keyframes bnFlash{50%{filter:brightness(1.6)}}
+/* v70 dark theme (desktop first) */
+:root{--bg:#05070a;--card:#0a0e13;--rule:#1c232d;--mute:#8a93a0;--ink:#e9edf2}
+body{background:radial-gradient(1400px 520px at 75% -8%,#0d1b24 0,transparent 65%),#05070a}
+.tile,.card{background:#090d12!important;border:1px solid #1e2631!important;box-shadow:none!important;border-radius:12px}
+.sec,.sub{background:#06090d!important;border:1px solid #1e2631!important;border-radius:10px}
+.card h3{font:700 11px/1.2 Inter,sans-serif!important;letter-spacing:.16em!important;color:var(--mute)!important;border-bottom:1px solid #1e2631!important}.card h3 small{letter-spacing:.04em;text-transform:none}
+.sub>.lab{letter-spacing:.16em!important;font-size:10px!important}
+.tile small{text-transform:uppercase;letter-spacing:.12em;font-size:10px!important}
+.dash{max-width:1680px}@media(min-width:900px){.dgrid{grid-template-columns:minmax(0,1fr) 460px!important}}
+.dhead b{font:900 24px/1 Inter,sans-serif!important;letter-spacing:.14em!important}
+input,button{background:#06090d}button{border-color:#1f6f45;color:#3ddc84}button.main{background:#16a34a;border-color:#16a34a;color:#04140a}
+#tbox #ring{display:none}#tbox h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#act{border-radius:10px!important;transition:background .3s,box-shadow .3s}
+#scalp details{margin:4px 0 0}#scalp summary{min-height:0;font-size:12px}
+</style></head><body>
 <style>html.lk body>*:not(#lock){display:none!important}#lock{display:none}html.lk #lock{display:grid}</style>
 <div id="lock" style="min-height:100vh;place-items:center;padding:20px"><form style="background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:24px;max-width:320px;width:100%;text-align:center">
 <h2 style="margin:0 0 12px;font:800 20px Inter,sans-serif">BTC Up / Down</h2><input type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required>
@@ -111,8 +126,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
     <label class="note">Shares<br><input id="loN" inputmode="decimal" value="1" style="width:5em;min-height:40px"></label></div>
   <div id="loOut" class="tiles" style="margin:10px 0 6px"></div>
   <p class="note" id="loNote" style="margin:0"></p></div></div></div>
-<div class="card rcol"><div class="sec" style="margin-top:0" id="tbox"><h3 style="text-align:center;margin-bottom:2px">Trade box</h3>
-  <div id="tbRound" class="sub" style="margin-top:0;text-align:center;font:800 15px/1.3 Inter,sans-serif;color:var(--yel)">This round</div>
+<div class="card rcol"><div class="sec" style="margin-top:0" id="tbox"><h3>Trade box<span id="tbRound" style="font:800 13px/1.3 Inter,sans-serif;letter-spacing:.02em;color:var(--yel);text-transform:none">This round</span></h3>
   <div id="bnBox" class="sub"><div id="bnMsg" style="padding:8px 10px;border-radius:8px;border:1px solid var(--rule);font:900 18px/1.25 Inter,sans-serif;text-align:center;background:#2e3036;color:#c9cbd1">Binance: connecting…</div>
   <label class="note" style="display:block;text-align:center;font-size:11px;margin-top:2px"><input type="checkbox" id="bnBeep" autocomplete="off" style="width:14px;height:14px;min-height:0;padding:0;margin:0 4px 0 0;vertical-align:middle"> Beep when the Binance call fires</label></div>
     <div class="sub" id="tbAct"><div class="lab">THE CALL</div><div style="display:flex;gap:10px;align-items:center"><div class="ring" id="ring" style="flex:none;margin:0"><b id="ringTx">WAIT</b><small id="ringSub">loading</small></div>
@@ -166,7 +180,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 69 (outlined sections in the Trade box, coloured outline on the call). Before that, version 68 (Trade box: call, End prediction and scalp line in one box; 4 Candlestick Bible setups; one-tap log download. Before that: chart labels patterns like double top with their tested numbers, order book depth chart).</p>
+  <p class="note">Page version 70 (darker desktop layout: chart and Trade box side by side at the top, big action panel, TradingView default). Before that, version 69 (outlined sections in the Trade box, coloured outline on the call). Before that, version 68 (Trade box: call, End prediction and scalp line in one box; 4 Candlestick Bible setups; one-tap log download. Before that: chart labels patterns like double top with their tested numbers, order book depth chart).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -769,7 +783,7 @@ function scalpWatch(){const el=$('scalp'),now=Date.now()/1e3,left=L.start+300-no
     const paid=ask+fee(ask);
     if(ask<=0.30&&ask>=0.10){const t=0.70;out.push(`C SCALP · BUY ${sd} at ${pc(ask)} · SELL at ${pc(t)} · STOP: none, hold to settle. Cheap side: reached 70% only 37% of the time; lost 9.8% per $ on 2,918 past tries.`)}
     else if(ask-ask0>=0.05){const t=bidFor(paid+0.15);if(t)out.push(`C SCALP · BUY ${sd} at ${pc(ask)} · SELL at ${pc(t)} · STOP: none (stops lost more). Price jumped ${Math.round((ask-ask0)*100)}¢ in a minute: lost 2.1% per $ on 2,243 past tries, best of 324 scalp rules.`)}}
-  const hon=`<div style="margin:0 0 6px;color:var(--ink);font-weight:700">No scalp to take: buy and hold.</div><div style="margin:0 0 6px">Tested on ${SCX[0].toLocaleString()} Polymarket US rounds: buying a quick dip on the side the End prediction favors, then holding, made ${SCX[1]>0?'+':''}${SCX[1]}% per $; selling at +5¢ instead made ${SCX[2]}%; waiting for a price 2¢ lower made ${SCX[3]}% (the dip mostly came on rounds that were about to lose). No scalp rule beat holding, so none is graded above C.</div>`;
+  const hon=`<div style="margin:0;color:var(--ink);font-weight:700">No scalp to take: buy and hold.</div><details><summary>Why (tested on US rounds)</summary><div style="margin:4px 0 6px">Tested on ${SCX[0].toLocaleString()} Polymarket US rounds: buying a quick dip on the side the End prediction favors, then holding, made ${SCX[1]>0?'+':''}${SCX[1]}% per $; selling at +5¢ instead made ${SCX[2]}%; waiting for a price 2¢ lower made ${SCX[3]}% (the dip mostly came on rounds that were about to lose). No scalp rule beat holding, so none is graded above C.</div></details>`;
   el.innerHTML=hon+out.map(x=>`<div style="margin:2px 0;color:#8f9299">${x}</div>`).join('')}
 // End prediction (predict.py): logistic model on the fair-odds z, graded setups and trends, calibrated on past Polymarket US rounds.
 let EP={"w": {"bias": -0.0374, "z": 2.4182, "setB": 0.1921, "setC": -0.0099, "tr15": -0.0983, "tr60": -0.0342}, "cal": [[0.5, 0.6, 1713, 55.4], [0.6, 0.7, 1732, 65.2], [0.7, 0.8, 1720, 73.8], [0.8, 0.9, 1935, 83.8], [0.9, 1.0, 4184, 96.9]], "dis": [1647, 78.3], "n": 8475, "B": ["Bearish engulfing", "Below lower Bollinger band", "Bullish engulfing"]};
@@ -787,15 +801,15 @@ function epShow(){const p=endPred(),mk=L.up&&L.upBid?(L.up+L.upBid)/2:L.up||null
   $('epMk').textContent=t;$('epMk').style.color=mk&&(mk>=0.5)!==up?'#f0a500':'';
   $('epSub').textContent=`For this round only. Our guess from every indicator (price vs price to beat, time left, graded setups, trends). Tested on ${EP.n.toLocaleString()} Polymarket US rounds: when it said ${Math.round(b[0]*100)}–${Math.round(b[1]*100)}% it was right ${b[3]}% of the time. But when it disagreed with the Polymarket price, Polymarket was right ${EP.dis[1]}% of the time, so a disagreement is a warning, not a bet. 1 share max.`}
 // Full TradingView chart (TradingView's free embed); the round chart keeps the price-to-beat line.
-let tvMade=false;function tab(tv){$('tvBox').hidden=!tv;$('rcBox').hidden=tv;$('tabTV').className=tv?'main':'';$('tabRC').className=tv?'':'main';localStorage.setItem('chartTab',tv?'tv':'rc');
+let tvMade=false;function tab(tv){$('tvBox').hidden=!tv;$('rcBox').hidden=tv;$('tabTV').className=tv?'main':'';$('tabRC').className=tv?'':'main';localStorage.setItem('chartTab2',tv?'tv':'rc');
   if(tv&&!tvMade){tvMade=true;const w=document.createElement('div');w.className='tradingview-widget-container';w.style.height='100%';const sc=document.createElement('script');
     sc.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';sc.async=true;
     sc.text=JSON.stringify({autosize:true,symbol:'COINBASE:BTCUSD',interval:'1',timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'Etc/UTC',theme:'dark',style:'1',locale:'en',allow_symbol_change:true,withdateranges:true,details:true,support_host:'https://www.tradingview.com'});
     w.append(sc);$('tvBox').append(w)}}
-$('tabTV').onclick=()=>tab(true);$('tabRC').onclick=()=>tab(false);setTimeout(()=>tab(localStorage.getItem('chartTab')!=='rc'),0);
+$('tabTV').onclick=()=>tab(true);$('tabRC').onclick=()=>tab(false);setTimeout(()=>tab(localStorage.getItem('chartTab2')!=='rc'),0);
 // Call log: first Up/Down call each round, with the End prediction certainty; settled from Polymarket US (BRTI) after the round.
 // Two logs: graded setup calls, and one End prediction per round (taken a third of the way in; predict_minute.py: calibrated at every minute).
-const PAGEV=69;
+const PAGEV=70;
 const LOGS={cl:{key:'btccalls5',title:'Graded calls log',sub:'every B or C call this page makes, settled from Polymarket US',file:'btc-calls-log.json',what:'calls'},
   ep:{key:'btcpreds5',title:'End prediction log',sub:'one End prediction per round, taken a third of the way in, with how sure it was',file:'btc-end-predictions.json',what:'predictions'}};
 for(const [id,g] of Object.entries(LOGS)){try{g.a=JSON.parse(localStorage.getItem(g.key)||'[]')}catch(e){g.a=[]}
@@ -998,7 +1012,7 @@ async function loop(){
 }
 draw();loop();setInterval(loop,5000);function banner(){banner0();dashTick()}
 function banner0(){const a=$('act'),h=L.hold,c=L.call,c2=x=>Math.round(x*100)+'¢',pc=x=>Math.round(x*100)+'%';const rg=n=>{const b=BAND(n);return b[0]<0.05?`up to ${pc(b[1])}`:`${pc(b[0])}–${pc(b[1])}`},askOf=sd=>sd==='Up'?L.up:(L.upBid?1-L.upBid:null),SELLTXT='SELL at 100% (hold to settle) · CUT at ~10% (I\'ll say SELL NOW)';{const pr=h&&h.fresh?h.paid:c?(c.side==='Up'?L.up:(L.upBid?1-L.upBid:null)):null;$('stake').textContent=c&&c.grade==='C'&&!(h&&h.fresh)&&pr?`C trade: 1 share at most (about ${Math.round((pr+fee(pr))*100)}¢).`:pr?stakeText(pr):num($('bank').value)?'Stake size shows when there is a BUY call.':'Type your bankroll for a stake size.'}$('soldRow').hidden=!h;$('soldRow').style.display=$('soldRow').hidden?'none':'flex';if(h&&h.bid&&document.activeElement!==$('soldPx'))$('soldPx').value=Math.round(h.bid*100);
-  a.style.fontSize='';const put=(bg,fg,head,rows,note)=>{a.style.background=bg;{const o=$('tbAct');if(o)o.style.borderColor=bg===UP||bg===DN||bg==='#f0a500'?bg:'#6b6f78'}a.style.color=fg;a.innerHTML=`<div style="font:900 20px/1.15 Inter,sans-serif">${head}</div>`
+  a.style.fontSize='';const put=(bg,fg,head,rows,note)=>{const hot=bg===UP||bg===DN||bg==='#f0a500'||bg==='var(--teal)',ac=hot?(bg==='var(--teal)'?UP:bg):'#9aa3ad';a.style.background=hot?ac+'14':'#0b0f14';a.style.boxShadow=hot?`inset 0 0 0 1px ${ac}66,0 0 28px ${ac}2e`:'inset 0 0 0 1px #232b36';{const o=$('tbAct');if(o)o.style.borderColor=hot?ac:'#232b36'}a.style.color='var(--ink)';a.innerHTML=`<div style="font:900 clamp(30px,3.2vw,46px)/1.02 Inter,sans-serif;letter-spacing:.02em;color:${ac};text-shadow:${hot?`0 0 18px ${ac}55`:'none'};padding:4px 0 2px">${head}</div>`
     +(rows&&rows.length?`<div style="display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin-top:6px;font:600 13px/1.3 Inter,sans-serif;text-align:left">${rows.map(([k,v])=>`<span style="opacity:.7">${k}</span><span>${v}</span>`).join('')}</div>`:'')
     +(note?`<div style="margin-top:6px;font:500 11px/1.35 Inter,sans-serif;opacity:.8;text-align:left">${note}</div>`:'')};
   const SELLR=['Sell at','100% (hold to settle)'],CUTR=['Cut at','~10% (I\'ll say SELL NOW)'],SD=h&&h.side.toUpperCase();
