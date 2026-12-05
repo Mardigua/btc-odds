@@ -153,7 +153,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 59 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 60 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -739,7 +739,7 @@ async function obTick(){const m=L.usMkt,now=Date.now()/1e3;if(!m||!L.start||now-
   const gj=async u=>{try{return await getJ(u+'?_='+Date.now())}catch(e){return getJ(u)}},U='https://gateway.polymarket.us/v1/markets/'+m.slug;
   try{const [j,bb]=await Promise.all([gj(U+'/book'),gj(U+'/bbo').catch(()=>null)]),d=j.marketData||j.book||j,bd=bb&&(bb.marketData||bb),bv=o=>o==null?null:+(typeof o==='object'?o.value:o);
     if(!OB.raw)OB.raw=JSON.stringify(j).slice(0,3000);if(bb&&!OB.rawBbo)OB.rawBbo=JSON.stringify(bb).slice(0,3000);
-    const [S]=pxNow();OB.rows.push([+now.toFixed(1),L.start,Math.round(now-L.start),S?+S.toFixed(2):null,obLv(d.bids||d.bid),obLv(d.offers||d.asks||d.ask),bd?bv(bd.bestBid):null,bd?bv(bd.bestAsk):null,bd?(bd.transactTime??bd.updateTime??bd.timestamp??bd.lastUpdated??null):null]);
+    const [S]=pxNow();OB.rows.push([+now.toFixed(1),L.start,Math.round(now-L.start),S?+S.toFixed(2):null,obLv(d.bids||d.bid),obLv(d.offers||d.asks||d.ask),bd?bv(bd.bestBid):null,bd?bv(bd.bestAsk):null,bd?(bd.lastPriceSample?.ts??bd.transactTime??bd.updateTime??bd.timestamp??null):null]);
     if(OB.rows.length>OBMAX)OB.rows.splice(0,OB.rows.length-OBMAX);if(OB.rows.length%15===1)try{localStorage.setItem('btcbook',JSON.stringify(OB))}catch(e){OB.rows.splice(0,1000)}
     $('obMsg').textContent=`${OB.rows.length} snapshots recorded (long side = ${m.longIsUp?'Up':'not confirmed Up'}).`}catch(e){$('obMsg').textContent='Order book not readable: '+e.message}}
 $('obX').onclick=()=>{const blob=new Blob([JSON.stringify({v:2,cols:['t','round','sec','btc','bids','asks','bbo_bid','bbo_ask','bbo_server_time'],...OB})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='btc-orderbook-15m.json';document.body.append(a);a.click();a.remove()};
