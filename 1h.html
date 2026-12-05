@@ -89,6 +89,8 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   <div id="tvBox" style="height:440px" hidden></div>
   <div id="rcBox"><div class="fig" id="chartBox" aria-label="Live BTC price chart"></div>
   <div class="chips" style="margin:4px 0"><button type="button" id="rv">Reset chart view</button><button type="button" id="rl">Jump to now</button></div>
+  <div class="chips" id="lvChips" style="margin:4px 0;align-items:center"><small class="note">Highs and lows:</small></div>
+  <div class="chips" style="margin:4px 0;align-items:center"><label class="note" style="display:flex;gap:6px;align-items:center">My line $<input id="myIn" inputmode="decimal" style="width:7em;min-height:36px;margin:0"></label><button type="button" id="myAdd">Add line</button><button type="button" id="myTap">Tap chart to add</button><span id="myList" class="chips" style="margin:0"></span></div>
   <p class="note" id="patNote" style="margin:0 0 6px">Looking for chart patterns…</p></div>
   <div class="sec" style="padding:6px 10px"><div id="dist" style="font:800 20px/1.2 Inter,sans-serif;text-align:center">–</div></div>
   <div class="sec"><h3>Bitcoin trends<small>% change, Coinbase</small></h3>
@@ -164,7 +166,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 64 (chart labels patterns like double top with their tested numbers, order book depth chart).</p>
+  <p class="note">Page version 65 (chart labels patterns like double top with their tested numbers, order book depth chart).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -838,7 +840,30 @@ function loCalc(){const side=$('loSide').value,px=+$('loPx').value/100,n=+$('loN
     +tile('Fills now?',fills?'YES':'NO',fills?UP:'var(--yel)',ask?`${side} costs ${Math.round(ask*100)}¢ now`:'no seller right now');
   $('loNote').textContent=(ch!=null?`Our End prediction gives ${side} ${Math.round(ch*100)}%, so at ${Math.round(px*100)}¢ this is ${ch>px?'cheaper':'dearer'} than our estimate. `:'')+'In our tests on 30 days of Polymarket US rounds, limit orders below the price filled mostly on the rounds that then lost, and paying the asking price did better. 1 share max.'}
 for(const k of ['loSide','loPx','loN'])$(k).addEventListener('input',loCalc);
-function dashTick(){epShow();loCalc();obTick();clTick();scalpWatch();const t=id=>$(id).textContent;$('dPx').textContent=t('px');$('dTg').textContent=t('tg');$('dTgS').textContent=t('t_tg')||'…';$('dMn').textContent=t('mn');
+// Ceiling/floor lines on the round chart: high and low of this round, last hour/day/week/month/year (Coinbase candles), plus the user's own lines.
+const LV=[['R','Round','#ffffff'],['H','1H','#f0a500'],['D','1D','#4ea1ff'],['W','1W','#b980ff'],['M','1M','#ff6fb5'],['Y','1Y','#00d1c1']];
+let lvOn={R:1,H:1},myL=[],lvTap=false;try{lvOn=JSON.parse(localStorage.getItem('lvlOn'))||lvOn;myL=JSON.parse(localStorage.getItem('myLines'))||[]}catch(e){}
+async function lvDaily(){if(L.d1At&&Date.now()-L.d1At<6e5)return;L.d1At=Date.now();const iso=d=>new Date(d).toISOString(),n=Date.now(),day=864e5;
+  try{const [a,b]=await Promise.all([getJ(CB+'/candles?granularity=86400'),getJ(CB+`/candles?granularity=86400&start=${iso(n-366*day)}&end=${iso(n-299*day)}`).catch(()=>[])]);L.d1=a.concat(b)}catch(e){L.d1At=0}} // newest first, Coinbase caps at 300 per call
+function lvRange(k){const now=Date.now()/1e3,mm=rs=>rs.length?[Math.max(...rs.map(r=>r[2])),Math.min(...rs.map(r=>r[1]))]:null,c=L.c||[],h=L.h1||[],d=L.d1||[];
+  const r=k==='R'?mm(c.filter(x=>x[0]>=L.start)):k==='H'?mm(c.filter(x=>x[0]>=now-3600)):k==='D'?mm(h.filter(x=>x[0]>=now-86400)):k==='W'?mm(h.filter(x=>x[0]>=now-7*86400)):k==='M'?mm(d.filter(x=>x[0]>=now-30*86400)):mm(d.filter(x=>x[0]>=now-365*86400));
+  if(r&&L.px&&(k==='R'||k==='H')){r[0]=Math.max(r[0],L.px);r[1]=Math.min(r[1],L.px)}return r}
+const kf=v=>v>=1e4?(v/1e3).toFixed(1)+'k':v.toFixed(0);
+function lvDraw(){if(!CH)return;if(lvOn.M||lvOn.Y)lvDaily();let h='<small class="note">Highs and lows:</small>';
+  for(const [k,lab,col] of LV){const r=lvOn[k]?lvRange(k):null;setLine('lvh'+k,r&&r[0],lab+' high',col,2);setLine('lvl'+k,r&&r[1],lab+' low',col,2);
+    h+=`<button type="button" data-lv="${k}" class="${lvOn[k]?'main':''}" style="min-height:34px;padding:0 10px">${lab}${r?` ${kf(r[0])} / ${kf(r[1])}`:''}</button>`}
+  if($('lvChips').dataset.h!==h){$('lvChips').innerHTML=h;$('lvChips').dataset.h=h}}
+$('lvChips').onclick=e=>{const k=e.target.closest('[data-lv]')?.dataset.lv;if(!k)return;lvOn[k]=lvOn[k]?0:1;localStorage.setItem('lvlOn',JSON.stringify(lvOn));lvDraw()};
+function myDraw(){for(const k in (CH&&CH.pl)||{})if(k.startsWith('my')&&!myL.includes(+k.slice(2)))setLine(k,null);for(const v of myL)setLine('my'+v,v,'My line','#ffd84d',0);
+  $('myList').innerHTML=myL.map(v=>`<button type="button" data-my="${v}" style="min-height:34px;padding:0 10px" aria-label="Remove line at ${v}">$${v.toLocaleString('en-US')} ✕</button>`).join('');localStorage.setItem('myLines',JSON.stringify(myL))}
+const myAdd=v=>{v=Math.round(v*100)/100;if(v>0&&!myL.includes(v)){myL.push(v);myDraw()}};
+$('myAdd').onclick=()=>{myAdd(num($('myIn').value));$('myIn').value=''};
+$('myIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('myAdd').click()});
+$('myList').onclick=e=>{const v=e.target.closest('[data-my]')?.dataset.my;if(v){myL=myL.filter(x=>x!==+v);myDraw()}};
+$('myTap').onclick=()=>{lvTap=!lvTap;$('myTap').className=lvTap?'main':'';$('myTap').textContent=lvTap?'Tap the chart now…':'Tap chart to add'};
+if(CH)CH.subscribeClick(pt=>{if(!lvTap||!pt.point)return;const v=CH.cs.coordinateToPrice(pt.point.y);if(v)myAdd(v);$('myTap').click()});
+setTimeout(myDraw,0);
+function dashTick(){lvDraw();epShow();loCalc();obTick();clTick();scalpWatch();const t=id=>$(id).textContent;$('dPx').textContent=t('px');$('dTg').textContent=t('tg');$('dTgS').textContent=t('t_tg')||'…';$('dMn').textContent=t('mn');
   const now=Date.now()/1e3,tk=(L.ticks||[]).filter(x=>x[0]>now-60);
   $('dEst').textContent=tk.length?usd(tk.reduce((a,x)=>a+x[1],0)/tk.length):'–';
   const pq=x=>x==null?'–':Math.round(x*100)+'%';$('qUp').textContent=pq(L.up);$('qSrc').textContent=L.bookSrc==='Polymarket US'?'(US)':'(main site)';$('qDn').textContent=pq(L.upBid?1-L.upBid:null);
