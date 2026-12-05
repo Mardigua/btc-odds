@@ -94,7 +94,7 @@ function thApply(){const r=document.documentElement.style;for(const k of ['bg','
 (()=>{const H='eb16c2bde31e6fbee7cf01400668daf28400414ec74d3c2f4dd1bbe3c4a6720f',d=document.documentElement;if(localStorage.getItem('btcUnlock')===H)return;d.classList.add('lk');const l=document.getElementById('lock'),f=l.querySelector('form');
   f.onsubmit=async e=>{e.preventDefault();const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('btc-odds:'+f.querySelector('input').value)),h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
     if(h===H){localStorage.setItem('btcUnlock',H);d.classList.remove('lk');l.remove();dispatchEvent(new Event('resize'))}else{f.querySelector('p').textContent='Wrong password.';f.querySelector('input').select()}}})()</script>
-<div id="thBox" hidden role="dialog" aria-label="Colours"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font:700 11px Inter,sans-serif;letter-spacing:.16em;color:var(--mute)">COLOURS</b><button type="button" id="thX" aria-label="Close" style="min-height:28px;padding:0 9px;background:transparent;border-color:var(--line);color:var(--mute)">✕</button></div><div id="thRows"></div>
+<div id="thBox" hidden role="dialog" aria-label="Colours"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font:700 11px Inter,sans-serif;letter-spacing:.16em;color:var(--mute)">COLOURS</b><button type="button" id="thX" aria-label="Close" style="min-height:28px;padding:0 9px;background:transparent;border-color:var(--line);color:var(--mute)">✕</button></div><div id="thRows"></div><label style="display:flex!important;gap:8px;align-items:center;font-size:13px;margin:8px 0 2px"><input type="checkbox" id="snowOn" style="width:16px;height:16px;min-height:0;margin:0"> Snow (behind the panels only)</label>
 <p class="note" style="margin:6px 0 8px;font-size:11px">Type a hex code like #1a2b3c or pick one. Saved on this device for all three pages. Chart candle colours change after a reload.</p><div style="display:flex;gap:8px"><button type="button" id="thReset" style="flex:1;min-height:36px">Reset colours</button><button type="button" id="thReload" class="main" style="flex:1;min-height:36px">Reload page</button></div></div>
 <div class="band dash">
 <div class="dhead"><b>BTC UP / DOWN <button type="button" id="thBtn" aria-label="Colours" title="Colours" style="min-height:30px;padding:0 9px;font-size:15px;vertical-align:middle;margin-left:8px;background:transparent;border-color:var(--line);color:var(--mute)">⚙</button></b><span>1 HOUR · LIVE · <a href="./" style="color:var(--mute)">15 min</a> · <a href="5m.html" style="color:var(--mute)">5 min</a></span></div>
@@ -187,7 +187,7 @@ function thApply(){const r=document.documentElement.style;for(const k of ['bg','
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 72 (colours you can set with hex codes, gear button at the top). Before that, version 71 (black log download button). Before that, version 70 (darker desktop layout: chart and Trade box side by side at the top, big action panel, TradingView default). Before that, version 69 (outlined sections in the Trade box, coloured outline on the call). Before that, version 68 (Trade box: call, End prediction and scalp line in one box; 4 Candlestick Bible setups; one-tap log download. Before that: chart labels patterns like double top with their tested numbers, order book depth chart).</p>
+  <p class="note">Page version 73 (optional snow behind the panels). Before that, version 72 (colours you can set with hex codes, gear button at the top). Before that, version 71 (black log download button). Before that, version 70 (darker desktop layout: chart and Trade box side by side at the top, big action panel, TradingView default). Before that, version 69 (outlined sections in the Trade box, coloured outline on the call). Before that, version 68 (Trade box: call, End prediction and scalp line in one box; 4 Candlestick Bible setups; one-tap log download. Before that: chart labels patterns like double top with their tested numbers, order book depth chart).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -816,7 +816,7 @@ let tvMade=false;function tab(tv){$('tvBox').hidden=!tv;$('rcBox').hidden=tv;$('
 $('tabTV').onclick=()=>tab(true);$('tabRC').onclick=()=>tab(false);setTimeout(()=>tab(localStorage.getItem('chartTab2')!=='rc'),0);
 // Call log: first Up/Down call each round, with the End prediction certainty; settled from Polymarket US (BRTI) after the round.
 // Two logs: graded setup calls, and one End prediction per round (taken a third of the way in; predict_minute.py: calibrated at every minute).
-const PAGEV=72;
+const PAGEV=73;
 const LOGS={cl:{key:'btccallsh',title:'Graded calls log',sub:'every B or C call this page makes, settled from Polymarket US',file:'btc-calls-log.json',what:'calls'},
   ep:{key:'btcpredsh',title:'End prediction log',sub:'one End prediction per round, taken a third of the way in, with how sure it was',file:'btc-end-predictions.json',what:'predictions'}};
 for(const [id,g] of Object.entries(LOGS)){try{g.a=JSON.parse(localStorage.getItem(g.key)||'[]')}catch(e){g.a=[]}
@@ -1050,6 +1050,16 @@ setInterval(()=>{const nowS=Date.now()/1e3;if(Date.now()-(L.bkAt||0)>=(L.bkGap||
  $('thBtn').onclick=()=>{draw();$('thBox').hidden=!$('thBox').hidden};$('thX').onclick=()=>$('thBox').hidden=true;
  $('thReset').onclick=()=>{THM={...THDEF};save();draw()};$('thReload').onclick=()=>location.reload();
  addEventListener('storage',e=>{if(e.key==='btcTheme'){try{THM={...THDEF,...JSON.parse(e.newValue||'{}')}}catch(_){}thApply()}})}
+
+// snow (v73): fixed canvas under every panel (z-index -1, no clicks); requestAnimationFrame stops by itself when the tab is hidden
+{const cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none';document.body.prepend(cv);
+ const g=cv.getContext('2d');let F=[],on=false,raf=0;
+ const size=()=>{cv.width=innerWidth;cv.height=innerHeight;F=Array.from({length:Math.round(innerWidth*innerHeight/14000)},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:0.6+Math.random()*2,v:0.3+Math.random()*0.9,d:Math.random()*6}))};
+ const step=t=>{g.clearRect(0,0,cv.width,cv.height);g.fillStyle='rgba(255,255,255,.75)';g.beginPath();
+   for(const f of F){f.y+=f.v;f.x+=Math.sin(t/1600+f.d)*0.35;if(f.y>cv.height+3){f.y=-3;f.x=Math.random()*cv.width}g.moveTo(f.x,f.y);g.arc(f.x,f.y,f.r,0,7)}g.fill();raf=requestAnimationFrame(step)};
+ const set=v=>{on=v;$('snowOn').checked=v;cancelAnimationFrame(raf);cv.hidden=!v;if(v){size();raf=requestAnimationFrame(step)}};
+ addEventListener('resize',()=>{if(on)size()});$('snowOn').onchange=e=>{localStorage.setItem('btcSnow',e.target.checked?'1':'0');set(e.target.checked)};
+ addEventListener('storage',e=>{if(e.key==='btcSnow')set(e.newValue==='1')});set(localStorage.getItem('btcSnow')==='1')}
 }
 </script>
 </body></html>
