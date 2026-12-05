@@ -166,7 +166,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 65 (chart labels patterns like double top with their tested numbers, order book depth chart).</p>
+  <p class="note">Page version 66 (chart labels patterns like double top with their tested numbers, order book depth chart).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -340,7 +340,7 @@ async function round(){
     setErr('ev')}catch(e){setErr('ev','Polymarket round not found, so type the Up price under "Use the numbers from my app".')}
   await candles();
 }
-async function bookUS(){const m=L.usMkt;if(!m||!m.longIsUp)return false;try{const j=(await getJ('https://gateway.polymarket.us/v1/markets/'+m.slug+'/bbo')).marketData||{};
+async function bookUS(){const m=L.usMkt;if(!m||!m.longIsUp)return false;try{L.bkAt=Date.now();const u='https://gateway.polymarket.us/v1/markets/'+m.slug+'/bbo',j=(await getJ(u+'?_='+Date.now()).catch(()=>getJ(u))).marketData||{}; // cache-buster: the gateway served ~30 s stale prices without it
   const v=x=>{const n=x&&+x.value;return n>0?(n>1?n/100:n):null},a=v(j.bestAsk),b=v(j.bestBid);(L.usDiag=L.usDiag||{}).bbo=JSON.stringify(j).slice(0,800);
   if(a&&b&&a<1&&b<a){L.up=a;L.upBid=b;L.bookSrc='Polymarket US';if(L.up&&L.upBid){(L.qh=L.qh||[]).push([Date.now()/1e3,L.start,L.up,L.upBid]);L.qh=L.qh.slice(-40)}setErr('bk');return true}}catch(e){(L.usDiag=L.usDiag||{}).bbo='error: '+e.message}return false}
 async function book(){if(await bookUS())return;L.bookSrc='Polymarket (main site)';if(!L.tokens)return;
@@ -986,7 +986,8 @@ function banner0(){const a=$('act'),h=L.hold,c=L.call,c2=x=>Math.round(x*100)+'�
   if(L.band){const b_=L.band;return put('#e8e2cf','#000','WAIT · price outside range',[['Setup',b_.name],[b_.side+' costs',Math.round(b_.ask*100)+'¢'],['Buy range',`${Math.round(b_.bd[0]*100)}–${Math.round(b_.bd[1]*100)}¢`]],"Don't buy at this price.")}
   const cf=L.cf||{up:0,dn:0};if(L.mixed||(cf.up>=2&&cf.dn>=2))return put('#e8e2cf','#000','MIXED · WAIT',[['Bullish',cf.up],['Bearish',cf.dn]],`Signals disagree${L.mixed?' and setups point both ways':''}. Keep watching this round.`);
   put('var(--card)','','NO TRADE',null,'Nothing graded B or better right now.')}
-setInterval(()=>{const nowS=Date.now()/1e3;banner();if(L.start&&Math.floor(nowS/3600)*3600!==L.start)round();if(!L.startRec&&L.start&&nowS>=L.start&&nowS<L.start+5){const [v,src]=pxNow();if(v)L.startRec=[src==='Chainlink'?v:v+(L.cl&&L.px?L.cl-L.px:0),src==='Chainlink'?'Chainlink':'approx']}
+setInterval(()=>{const nowS=Date.now()/1e3;if(Date.now()-(L.bkAt||0)>=2000&&L.usMkt)bookUS(); // fresh Polymarket US price every 2 s
+  banner();if(L.start&&Math.floor(nowS/3600)*3600!==L.start)round();if(!L.startRec&&L.start&&nowS>=L.start&&nowS<L.start+5){const [v,src]=pxNow();if(v)L.startRec=[src==='Chainlink'?v:v+(L.cl&&L.px?L.cl-L.px:0),src==='Chainlink'?'Chainlink':'approx']}
   if(L.px){L.ticks.push([Date.now()/1e3,L.px]);L.ticks=L.ticks.slice(-1200)}liveTick();calc();draw2();rclose();rsample()},1000);
 }
 </script>
