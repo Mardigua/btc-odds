@@ -110,7 +110,7 @@ function thApply(){const r=document.documentElement.style;for(const k of ['bg','
   <div class="chips" style="margin:0 0 6px"><button type="button" id="tabTV">Full TradingView</button><button type="button" id="tabRC">Round chart (price to beat)</button></div>
   <div id="tvBox" style="height:440px" hidden></div>
   <div id="rcBox"><div class="fig" id="chartBox" aria-label="Live BTC price chart"></div>
-  <div class="chips" style="margin:4px 0"><button type="button" id="rv">Reset chart view</button><button type="button" id="rl">Jump to now</button></div>
+  <div class="chips" style="margin:4px 0"><button type="button" id="rv">Reset chart view</button><button type="button" id="rl">Jump to now</button><small id="rsiV" class="note" style="margin-left:auto" title="RSI(14) of the candles on this chart. Over 70 = stretched up; RSI>70 then Down is one of the tested B fades on the 15-minute page."></small><span id="resChips" class="chips" style="margin:0 0 0 8px"><button type="button" data-res="1">1s</button><button type="button" data-res="5">5s</button><button type="button" data-res="15">15s</button><button type="button" data-res="60">1m</button></span></div>
   <div class="chips" id="lvChips" style="margin:4px 0;align-items:center"><small class="note">Highs and lows:</small></div>
   <div class="chips" style="margin:4px 0;align-items:center"><label class="note" style="display:flex;gap:6px;align-items:center">My line $<input id="myIn" inputmode="decimal" style="width:7em;min-height:36px;margin:0"></label><button type="button" id="myAdd">Add line</button><button type="button" id="myTap">Tap chart to add</button><span id="myList" class="chips" style="margin:0"></span></div>
   <p class="note" id="patNote" style="margin:0 0 6px">Looking for chart patterns…</p></div>
@@ -186,7 +186,7 @@ function thApply(){const r=document.documentElement.style;for(const k of ['bg','
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 79 (C calls hidden unless Show C calls is on in ⚙). Before that, version 74 (Background colour no longer changes text boxes; they have their own colour). Before that, version 73 (optional snow behind the panels). Before that, version 72 (colours you can set with hex codes, gear button at the top). Before that, version 71 (black log download button). Before that, version 70 (darker desktop layout: chart and Trade box side by side at the top, big action panel, TradingView default). Before that, version 69 (outlined sections in the Trade box, coloured outline on the call). Before that, version 68 (Trade box: call, End prediction and scalp line in one box; 4 Candlestick Bible setups; one-tap log download. Before that: chart labels patterns like double top with their tested numbers, order book depth chart).</p>
+  <p class="note">Page version 80 (1s, 5s, 15s or 1m candles and an RSI pane on the Round chart). Before that, version 79 (C calls hidden unless Show C calls is on in ⚙). Before that, version 74 (Background colour no longer changes text boxes; they have their own colour). Before that, version 73 (optional snow behind the panels). Before that, version 72 (colours you can set with hex codes, gear button at the top). Before that, version 71 (black log download button). Before that, version 70 (darker desktop layout: chart and Trade box side by side at the top, big action panel, TradingView default). Before that, version 69 (outlined sections in the Trade box, coloured outline on the call). Before that, version 68 (Trade box: call, End prediction and scalp line in one box; 4 Candlestick Bible setups; one-tap log download. Before that: chart labels patterns like double top with their tested numbers, order book depth chart).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -463,7 +463,7 @@ if(LC){const cs=getComputedStyle(document.body);
     grid:{vertLines:{visible:false},horzLines:{color:'rgba(128,128,128,.15)'}},timeScale:{timeVisible:true,secondsVisible:true,rightOffset:4},crosshair:{mode:0}});
   CH.cs=CH.addCandlestickSeries({upColor:UP,downColor:DN,borderVisible:false,wickUpColor:UP,wickDownColor:DN,priceLineVisible:false});
   CH.tk=CH.addLineSeries({color:cs.color,lineWidth:1,priceLineVisible:false,lastValueVisible:true});
-  CH.pl={};CH.ink=cs.color;CH.marks=[];
+  CH.rsi=CH.addLineSeries({color:'#a78bfa',lineWidth:1,priceScaleId:'rsi',priceLineVisible:false,lastValueVisible:true,priceFormat:{type:'price',precision:0,minMove:1},autoscaleInfoProvider:()=>({priceRange:{minValue:0,maxValue:100}})});CH.priceScale('rsi').applyOptions({scaleMargins:{top:0.8,bottom:0.02}});CH.priceScale('right').applyOptions({scaleMargins:{top:0.05,bottom:0.25}});for(const p of [70,30])CH.rsi.createPriceLine({price:p,color:'rgba(128,128,128,.55)',lineWidth:1,lineStyle:2,axisLabelVisible:false});CH.pl={};CH.ink=cs.color;CH.marks=[];
   CH.subscribeCrosshairMove(pr=>{const tip=$('tip');if(!pr.time||!pr.point){tip.hidden=true;return}
     const c=pr.seriesData.get(CH.cs),k=pr.seriesData.get(CH.tk),v=k?k.value:c?c.close:null;if(v==null){tip.hidden=true;return}
     const f=x=>x?'$'+x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'–',K=num($('o_tg').value)??tgNow()[0];
@@ -563,10 +563,10 @@ if(CH){$('rv').addEventListener('click',()=>CH.timeScale().fitContent());$('rl')
 function setLine(k,v,title,color,style){if(!CH)return;
   if(!v){if(CH.pl[k]){CH.cs.removePriceLine(CH.pl[k]);delete CH.pl[k]}return}
   if(CH.pl[k])CH.pl[k].applyOptions({price:v});else CH.pl[k]=CH.cs.createPriceLine({price:v,color,lineWidth:1,lineStyle:style,axisLabelVisible:true,title})}
-function feedCandles(){if(!CH||!L.c)return;const d=L.c.map(r=>({time:r[0]+TZ,open:r[3],high:r[2],low:r[1],close:r[4]}));
-  if(CH.live&&CH.live.time>d.at(-1).time)d.push(CH.live); // keep the tick-built candle until Coinbase catches up
+function feedCandles(){if(!CH||!L.c)return;if(CH.res==null){const r=+localStorage.getItem('chartRes')||60;CH.res=60;setTimeout(()=>setRes(r),0);if(r<60)return}if(CH.res<60)return secFeed();const d=L.c.map(r=>({time:r[0]+TZ,open:r[3],high:r[2],low:r[1],close:r[4]})).filter(okC);if(!d.length)return;
+  if(okC(CH.live)&&CH.live.time>d.at(-1).time)d.push(CH.live); // keep the tick-built candle until Coinbase catches up
   const ts=CH.timeScale(),vr=CH.loaded?ts.getVisibleRange():null; // keep the user's zoom when candles refresh
-  CH.cs.setData(d);if(vr)try{ts.setVisibleRange(vr)}catch(e){}CH.loaded=true;CH.lastC=d.at(-1).time;
+  CH.cs.setData(d);rsiSet(d);if(vr)try{ts.setVisibleRange(vr)}catch(e){}CH.loaded=true;CH.lastC=d.at(-1).time;
   CH.marks=(typeof turnMarks==='function'?turnMarks(L.c):[]).map(m=>({...m,time:m.time+TZ}));
   const rs=d.some(x=>x.time===L.start+TZ)?[{time:L.start+TZ,position:'aboveBar',color:CH.ink,shape:'square',text:'round',info:'Round start'}]:[];
   CH.pmarks=(typeof patMarks==='function'?patMarks(L.c):[]).map(m=>({...m,time:m.time+TZ}));patNote();
@@ -575,10 +575,23 @@ function feedCandles(){if(!CH||!L.c)return;const d=L.c.map(r=>({time:r[0]+TZ,ope
   $('lastSig').textContent=(lm&&lm.time-TZ>=L.start?'Signal this round: ':'No signal yet this round. ')+(lm?`Last arrow ${ago} min ago (${lm.info.split('.')[0].toLowerCase()}). `:'')+'Arrows come about 2 an hour on average, checked when each minute closes.'}
 function patNote(){const e=$('patNote');if(!e)return;const pm=CH.pmarks.at(-1),ago=pm?Math.round((Date.now()/1e3-(pm.time-TZ))/60):null;
   e.innerHTML=pm&&ago<=30?`<b>Pattern spotted ${ago} min ago:</b> ${pm.info}`:'No chart pattern in the last 30 minutes. Grey dots mark patterns (double top, head and shoulders, triangles...) as they appear. Hover or tap one for its tested numbers.'}
+// seconds candles: Coinbase trades (backfill, newest 1,000) + the page's own 1 s ticks, bucketed by CH.res seconds
+const okC=c=>c&&[c.time,c.open,c.high,c.low,c.close].every(Number.isFinite);
+function rsiSet(d){if(!CH||!CH.rsi)return;CH.d=d;const o=[];let g=0,l=0; // Wilder RSI(14) on candle closes
+  for(let i=1;i<d.length;i++){const ch=d[i].close-d[i-1].close,up=Math.max(ch,0),dn=Math.max(-ch,0);if(i<=14){g+=up/14;l+=dn/14;if(i<14)continue}else{g=(g*13+up)/14;l=(l*13+dn)/14}const v=l?100-100/(1+g/l):100;o.push({time:d[i].time,value:v,color:v>70?DN:v<30?UP:'#a78bfa'})}
+  CH.rsi.setData(o);const e=$('rsiV'),v=o.at(-1);if(!v){e.textContent='RSI: needs 15 candles';e.style.color='';return}e.textContent='RSI(14) '+v.value.toFixed(0)+(v.value>70?' · over 70':v.value<30?' · under 30':'');e.style.color=v.value>70?DN:v.value<30?UP:'';e.style.fontWeight=v.value>70?'700':''}
+function secFeed(){const r=CH.res,pts=(L.bf||[]).concat(L.ticks.filter(x=>!L.bf||!L.bf.length||x[0]>L.bf.at(-1)[0])),B=new Map();
+  for(const [t,p] of pts){const k=Math.floor(t/r)*r+TZ,c=B.get(k);if(!c)B.set(k,{time:k,open:p,high:p,low:p,close:p});else{c.high=Math.max(c.high,p);c.low=Math.min(c.low,p);c.close=p}}
+  const d=[...B.values()].filter(okC).sort((a,b)=>a.time-b.time);if(!d.length)return;CH.cs.setMarkers([]);if(!CH.secOn){CH.cs.setData([]);CH.secOn=1}CH.cs.setData(d);rsiSet(d);CH.live=d.at(-1);CH.lastC=d.at(-1).time;CH.loaded=true}
+function setRes(r){CH.res=r;localStorage.setItem('chartRes',r);for(const b of document.querySelectorAll('#resChips [data-res]'))b.className=+b.dataset.res===r?'main':'';CH.live=null;CH.secOn=0;
+  if(r<60){secFeed();if(!L.bfAt||Date.now()-L.bfAt>60000){L.bfAt=Date.now();getJ(CB+'/trades?limit=1000').then(tr=>{L.bf=tr.map(x=>[Date.parse(x.time)/1e3,+x.price]).sort((a,b)=>a[0]-b[0]);if(CH.res<60)secFeed()}).catch(()=>{})}}
+  else{CH.lastC=0;CH.cs.setMarkers([]);CH.cs.setData([]);feedCandles()}CH.timeScale().applyOptions({secondsVisible:r<60});try{CH.timeScale().scrollToRealTime()}catch(e){}}
+$('resChips').onclick=e=>{const b=e.target.closest('[data-res]');if(b&&CH)setRes(+b.dataset.res)};
 function liveTick(){if(!CH||!CH.loaded||!L.px)return;const now=Math.floor(Date.now()/1e3),t=now+TZ;
   if(t>(CH.lastT||0)){CH.tk.update({time:t,value:L.px});CH.lastT=t}
-  const m=Math.floor(now/60)*60+TZ;if(m>=CH.lastC){const c=CH.live&&CH.live.time===m?CH.live:{time:m,open:L.px,high:L.px,low:L.px,close:L.px};
-    c.high=Math.max(c.high,L.px);c.low=Math.min(c.low,L.px);c.close=L.px;CH.live=c;CH.cs.update(c);CH.lastC=m}}
+  if(CH.res<60)return secFeed(); // shortcut: rebuilds all seconds candles each second (<=3,600 points); update() tripped a chart-library error
+  const RS=CH.res||60,m=Math.floor(now/RS)*RS+TZ;if(m>=CH.lastC){const c=CH.live&&CH.live.time===m?CH.live:{time:m,open:L.px,high:L.px,low:L.px,close:L.px};
+    c.high=Math.max(c.high,L.px);c.low=Math.min(c.low,L.px);c.close=L.px;CH.live=c;if(okC(c)){CH.cs.update(c);const D=CH.d||[];if(D.length&&D.at(-1).time===c.time)D[D.length-1]={...c};else if(!D.length||D.at(-1).time<c.time)D.push({...c});rsiSet(D)}CH.lastC=m}}
 function draw2(){const K=num($('o_tg').value)??tgNow()[0];
   setLine('tg',K,'To beat',CH?CH.ink:'',0);setLine('res',L.res,'Resistance',DN,2);setLine('sup',L.sup,'Support',UP,2);
   const fmt=v=>'$'+Math.round(v).toLocaleString('en-US');
@@ -832,7 +845,7 @@ let tvMade=false;function tab(tv){$('tvBox').hidden=!tv;$('rcBox').hidden=tv;$('
 $('tabTV').onclick=()=>tab(true);$('tabRC').onclick=()=>tab(false);setTimeout(()=>tab(localStorage.getItem('chartTab2')!=='rc'),0);
 // Call log: first Up/Down call each round, with the End prediction certainty; settled from Polymarket US (BRTI) after the round.
 // Two logs: graded setup calls, and one End prediction per round (taken a third of the way in; predict_minute.py: calibrated at every minute).
-const PAGEV=78;
+const PAGEV=80;
 const LOGS={cl:{key:'btccalls',title:'Graded calls log',sub:'every B or C call this page makes, settled from Polymarket US',file:'btc-calls-log.json',what:'calls'},
   ep:{key:'btcpreds',title:'End prediction log',sub:'one End prediction per round, taken a third of the way in, with how sure it was',file:'btc-end-predictions.json',what:'predictions'}};
 for(const [id,g] of Object.entries(LOGS)){try{g.a=JSON.parse(localStorage.getItem(g.key)||'[]')}catch(e){g.a=[]}
@@ -1061,7 +1074,7 @@ function banner0(){const a=$('act'),h=L.hold,c=L.call,c2=x=>Math.round(x*100)+'�
   put('var(--card)','','NO TRADE',null,'Nothing graded B or better right now.')}
 setInterval(()=>{const nowS=Date.now()/1e3;if(Date.now()-(L.bkAt||0)>=(L.bkGap||1000)&&L.usMkt)bookUS(); // fresh Polymarket US price every 1 s (API allows 25/s per IP; the price stream needs an API key, so polling it is)
   banner();if(L.start&&Math.floor(nowS/900)*900!==L.start)round();if(!L.startRec&&L.start&&nowS>=L.start&&nowS<L.start+5){const [v,src]=pxNow();if(v)L.startRec=[src==='Chainlink'?v:v+(L.cl&&L.px?L.cl-L.px:0),src==='Chainlink'?'Chainlink':'approx']}
-  if(L.px){L.ticks.push([Date.now()/1e3,L.px]);L.ticks=L.ticks.slice(-1200)}liveTick();calc();draw2();rclose();rsample()},1000);
+  if(L.px){L.ticks.push([Date.now()/1e3,L.px]);L.ticks=L.ticks.slice(-3600)}liveTick();calc();draw2();rclose();rsample()},1000);
 
 // colour theme panel (v72)
 {const LB={bg:'Background',box:'Text boxes',panel:'Panels',line:'Outlines',ink:'Text',accent:'Accent (buttons)',up:'Up / win',dn:'Down / loss',yel:'Wait / highlight'},ok=v=>/^#[0-9a-f]{6}$/i.test(v);
