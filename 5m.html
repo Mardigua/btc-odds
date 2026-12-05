@@ -164,7 +164,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 63 (chart labels patterns like double top with their tested numbers, order book depth chart).</p>
+  <p class="note">Page version 64 (chart labels patterns like double top with their tested numbers, order book depth chart).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -772,7 +772,7 @@ const LOGS={cl:{key:'btccalls5',title:'Graded calls log',sub:'every B or C call 
 for(const [id,g] of Object.entries(LOGS)){try{g.a=JSON.parse(localStorage.getItem(g.key)||'[]')}catch(e){g.a=[]}
   $('logs').insertAdjacentHTML('beforeend',`<div class="sec" id="${id}Box" style="margin:0"><h3>${g.title}<small>${g.sub}</small></h3><div id="${id}Stats" class="tiles" style="margin:6px 0 8px"></div><div id="${id}Split" class="note" style="margin:0 0 6px"></div>
   <svg id="${id}Chart" viewBox="0 0 600 160" preserveAspectRatio="none" style="width:100%;height:220px;padding:10px 0;box-sizing:border-box;background:var(--card);border:1px solid var(--rule);border-radius:8px" role="img" aria-label="${g.title}: paper profit over time"></svg>
-  <div id="${id}Bands" class="note" style="margin:6px 0 8px"></div><div style="overflow-x:auto"><table id="${id}Tab" class="logtab" style="width:100%;font-size:12px"></table></div>
+  <div id="${id}Bands" class="note" style="margin:6px 0 8px"></div><div style="overflow:auto;max-height:420px"><table id="${id}Tab" class="logtab" style="width:100%;font-size:12px"></table></div>
   <div class="chips" style="margin:4px 0"><button type="button" id="${id}X">Export ${g.what}</button><button type="button" id="${id}Clr">Clear ${g.what}</button></div></div>`);
   $(id+'X').onclick=()=>{const blob=new Blob([JSON.stringify({v:1,[g.what]:g.a})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=g.file;document.body.append(a);a.click();a.remove()};
   $(id+'Clr').onclick=()=>{const b=$(id+'Clr');if(b.dataset.sure){g.a=[];logSave(id);b.textContent='Clear '+g.what;delete b.dataset.sure}else{b.dataset.sure=1;b.textContent='Tap again to clear all '+g.what}}}
@@ -810,7 +810,7 @@ function logDraw(id){const g=LOGS[id],A=g.a,isC=id==='cl',done=A.filter(r=>r.win
   const under=done.filter(r=>r.cert!=null&&r.cert<50),uk=under.filter(r=>r.win===r.side).length;if(under.length)bands.push(chip(`against our own %: right ${uk}/${under.length}`,uk/under.length>=0.5));
   $(id+'Bands').innerHTML=bands.length?'Certainty check: '+bands.join(' · '):'';
   const f=t=>new Date(t*1e3).toLocaleString([],{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'});
-  $(id+'Tab').innerHTML=`<tr><th align="left">Round</th><th>${isC?'Call':'Prediction'} (how sure)</th>${isC?'<th>Grade</th>':''}<th>Market</th><th>Paid</th><th>Result</th></tr>`+A.slice(-12).reverse().map(r=>{const res=r.win==null?null:r.win===r.side,bg=res==null?'':`background:${res?UP:DN}1f`;
+  $(id+'Tab').innerHTML=`<tr style="position:sticky;top:0;background:var(--card)"><th align="left">Round</th><th>${isC?'Call':'Prediction'} (how sure)</th>${isC?'<th>Grade</th>':''}<th>Market</th><th>Paid</th><th>Result</th></tr>`+A.slice().reverse().map(r=>{const res=r.win==null?null:r.win===r.side,bg=res==null?'':`background:${res?UP:DN}1f`;
     return `<tr style="${bg}"><td>${f(r.s)} · min ${r.min}</td><td align="center" style="color:${r.side==='Up'?UP:DN};font-weight:800">${r.side==='Up'?'▲ UP':'▼ DOWN'}${r.cert!=null?' '+Math.round(r.cert)+'%':''}</td>${isC?`<td align="center">${r.grade}</td>`:''}<td align="center">${r.mkt!=null?r.mkt+'%':'–'}</td><td align="center">${Math.round(r.ask*100)}¢</td><td align="center" style="font-weight:800;color:${res==null?'var(--mute)':res?UP:DN}">${res==null?'pending':res?'WON '+sg(clPL(r)):'LOST '+sg(clPL(r))}</td></tr>`}).join('')}
 logDraw('cl');logDraw('ep');
 const lgTab=id=>{for(const k of ['cl','ep']){$(k+'Box').hidden=k!==id;$('lg'+k).className=k===id?'main':''}localStorage.setItem('logTab',id)};
