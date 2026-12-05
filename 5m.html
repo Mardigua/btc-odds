@@ -141,7 +141,7 @@ input,button{background:#06090d}button{border-color:#1f6f45;color:#3ddc84}button
 </div>
 </div>
 </div>
-<div class="card" style="margin-top:12px"><h3>My logs<small>what the page called and how it turned out</small></h3><div class="chips" style="margin:0 0 10px"><button type="button" id="lgcl">Graded calls</button><button type="button" id="lgep">End predictions</button><button type="button" class="main" id="lgAll">Download all logs (for Claude)</button></div><p class="note" id="lgAllMsg" style="margin:-4px 0 8px">One file with every log on this device for this page: calls, End predictions, rounds waited, your bet log, the round recorder and the order book recording. Send it to Claude once a day or two.</p><div id="logs"></div></div>
+<div class="card" style="margin-top:12px"><h3>My logs<small>what the page called and how it turned out</small></h3><div class="chips" style="margin:0 0 10px"><button type="button" id="lgcl">Graded calls</button><button type="button" id="lgep">End predictions</button><button type="button" id="lgAll" style="margin-left:auto;background:#000;border:1px solid #2a323d;color:var(--ink)">⬇ Download all logs (for Claude)</button></div><p class="note" id="lgAllMsg" style="margin:-4px 0 8px">One file with every log on this device for this page: calls, End predictions, rounds waited, your bet log, the round recorder and the order book recording. Send it to Claude once a day or two.</p><div id="logs"></div></div>
 </div>
 <div class="band">
 <h1>Details: is this price fair?</h1>
@@ -180,7 +180,7 @@ input,button{background:#06090d}button{border-color:#1f6f45;color:#3ddc84}button
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 70 (darker desktop layout: chart and Trade box side by side at the top, big action panel, TradingView default). Before that, version 69 (outlined sections in the Trade box, coloured outline on the call). Before that, version 68 (Trade box: call, End prediction and scalp line in one box; 4 Candlestick Bible setups; one-tap log download. Before that: chart labels patterns like double top with their tested numbers, order book depth chart).</p>
+  <p class="note">Page version 71 (black log download button). Before that, version 70 (darker desktop layout: chart and Trade box side by side at the top, big action panel, TradingView default). Before that, version 69 (outlined sections in the Trade box, coloured outline on the call). Before that, version 68 (Trade box: call, End prediction and scalp line in one box; 4 Candlestick Bible setups; one-tap log download. Before that: chart labels patterns like double top with their tested numbers, order book depth chart).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -809,7 +809,7 @@ let tvMade=false;function tab(tv){$('tvBox').hidden=!tv;$('rcBox').hidden=tv;$('
 $('tabTV').onclick=()=>tab(true);$('tabRC').onclick=()=>tab(false);setTimeout(()=>tab(localStorage.getItem('chartTab2')!=='rc'),0);
 // Call log: first Up/Down call each round, with the End prediction certainty; settled from Polymarket US (BRTI) after the round.
 // Two logs: graded setup calls, and one End prediction per round (taken a third of the way in; predict_minute.py: calibrated at every minute).
-const PAGEV=70;
+const PAGEV=71;
 const LOGS={cl:{key:'btccalls5',title:'Graded calls log',sub:'every B or C call this page makes, settled from Polymarket US',file:'btc-calls-log.json',what:'calls'},
   ep:{key:'btcpreds5',title:'End prediction log',sub:'one End prediction per round, taken a third of the way in, with how sure it was',file:'btc-end-predictions.json',what:'predictions'}};
 for(const [id,g] of Object.entries(LOGS)){try{g.a=JSON.parse(localStorage.getItem(g.key)||'[]')}catch(e){g.a=[]}
