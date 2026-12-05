@@ -143,7 +143,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 51 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 52 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -681,8 +681,8 @@ function logDraw(id){const g=LOGS[id],A=g.a,isC=id==='cl',done=A.filter(r=>r.win
   const under=done.filter(r=>r.cert!=null&&r.cert<50),uk=under.filter(r=>r.win===r.side).length;if(under.length)bands.push(chip(`against our own %: right ${uk}/${under.length}`,uk/under.length>=0.5));
   $(id+'Bands').innerHTML=bands.length?'<small class="note" style="align-self:center">Certainty check:</small>'+bands.join(''):'';
   const f=t=>new Date(t*1e3).toLocaleString([],{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'});
-  $(id+'Tab').innerHTML=`<tr><th align="left">Round</th><th>${isC?'Call':'Prediction'}</th>${isC?'<th>Grade</th>':''}<th>Sure</th><th>Market</th><th>Paid</th><th>Result</th></tr>`+A.slice(-12).reverse().map(r=>{const res=r.win==null?null:r.win===r.side,bg=res==null?'':`background:${res?UP:DN}1f`;
-    return `<tr style="${bg}"><td>${f(r.s)} · min ${r.min}</td><td align="center" style="color:${r.side==='Up'?UP:DN};font-weight:800">${r.side==='Up'?'▲ UP':'▼ DOWN'}</td>${isC?`<td align="center">${r.grade}</td>`:''}<td align="center" style="font-weight:800">${r.cert!=null?r.cert+'%':'–'}</td><td align="center">${r.mkt!=null?r.mkt+'%':'–'}</td><td align="center">${Math.round(r.ask*100)}¢</td><td align="center" style="font-weight:800;color:${res==null?'var(--mute)':res?UP:DN}">${res==null?'pending':res?'WON '+sg(clPL(r)):'LOST '+sg(clPL(r))}</td></tr>`}).join('')}
+  $(id+'Tab').innerHTML=`<tr><th align="left">Round</th><th>${isC?'Call':'Prediction'} (how sure)</th>${isC?'<th>Grade</th>':''}<th>Market</th><th>Paid</th><th>Result</th></tr>`+A.slice(-12).reverse().map(r=>{const res=r.win==null?null:r.win===r.side,bg=res==null?'':`background:${res?UP:DN}1f`;
+    return `<tr style="${bg}"><td>${f(r.s)} · min ${r.min}</td><td align="center" style="color:${r.side==='Up'?UP:DN};font-weight:800">${r.side==='Up'?'▲ UP':'▼ DOWN'}${r.cert!=null?' '+Math.round(r.cert)+'%':''}</td>${isC?`<td align="center">${r.grade}</td>`:''}<td align="center">${r.mkt!=null?r.mkt+'%':'–'}</td><td align="center">${Math.round(r.ask*100)}¢</td><td align="center" style="font-weight:800;color:${res==null?'var(--mute)':res?UP:DN}">${res==null?'pending':res?'WON '+sg(clPL(r)):'LOST '+sg(clPL(r))}</td></tr>`}).join('')}
 logDraw('cl');logDraw('ep');
 const lgTab=id=>{for(const k of ['cl','ep']){$(k+'Box').hidden=k!==id;$('lg'+k).className=k===id?'main':''}localStorage.setItem('logTab',id)};
 $('lgcl').onclick=()=>lgTab('cl');$('lgep').onclick=()=>lgTab('ep');lgTab(localStorage.getItem('logTab')==='ep'?'ep':'cl');
