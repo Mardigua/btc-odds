@@ -190,7 +190,7 @@ function thApply(){const r=document.documentElement.style;for(const k of ['bg','
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 84 (5-min flip watch under the Flip watch). Before that, version 83 (the call is only BUY or SKIP; scalps off unless Show scalps is on in ⚙; info-only tags). Before that, version 82 (Flip watch, Closed candles, Order book and Whale watch panels, 5m/15m target lines, record row, SKIP when there is no tested chance). Before that, version 81 (scalp ideas light up the Scalp box with side, buy and sell price). Before that, version 80 (1s, 5s, 15s or 1m candles and an RSI pane on the Round chart). Before that, version 79 (C calls hidden unless Show C calls is on in ⚙). Before that, version 74 (Background colour no longer changes text boxes; they have their own colour). Before that, version 73 (optional snow behind the panels). Before that, version 72 (colours you can set with hex codes, gear button at the top). Before that, version 71 (black log download button). Before that, version 70 (darker desktop layout: chart and Trade box side by side at the top, big action panel, TradingView default). Before that, version 69 (outlined sections in the Trade box, coloured outline on the call). Before that, version 68 (Trade box: call, End prediction and scalp line in one box; 4 Candlestick Bible setups; one-tap log download. Before that: chart labels patterns like double top with their tested numbers, order book depth chart).</p>
+  <p class="note">Page version 85 (lighter: panels redraw only when their data changes, nothing redraws in a hidden tab). Before that, version 84 (5-min flip watch under the Flip watch). Before that, version 83 (the call is only BUY or SKIP; scalps off unless Show scalps is on in ⚙; info-only tags). Before that, version 82 (Flip watch, Closed candles, Order book and Whale watch panels, 5m/15m target lines, record row, SKIP when there is no tested chance). Before that, version 81 (scalp ideas light up the Scalp box with side, buy and sell price). Before that, version 80 (1s, 5s, 15s or 1m candles and an RSI pane on the Round chart). Before that, version 79 (C calls hidden unless Show C calls is on in ⚙). Before that, version 74 (Background colour no longer changes text boxes; they have their own colour). Before that, version 73 (optional snow behind the panels). Before that, version 72 (colours you can set with hex codes, gear button at the top). Before that, version 71 (black log download button). Before that, version 70 (darker desktop layout: chart and Trade box side by side at the top, big action panel, TradingView default). Before that, version 69 (outlined sections in the Trade box, coloured outline on the call). Before that, version 68 (Trade box: call, End prediction and scalp line in one box; 4 Candlestick Bible setups; one-tap log download. Before that: chart labels patterns like double top with their tested numbers, order book depth chart).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -591,7 +591,7 @@ function setRes(r){CH.res=r;localStorage.setItem('chartRes',r);for(const b of do
   if(r<60){secFeed();if(!L.bfAt||Date.now()-L.bfAt>60000){L.bfAt=Date.now();getJ(CB+'/trades?limit=1000').then(tr=>{L.bf=tr.map(x=>[Date.parse(x.time)/1e3,+x.price]).sort((a,b)=>a[0]-b[0]);if(CH.res<60)secFeed()}).catch(()=>{})}}
   else{CH.lastC=0;CH.cs.setMarkers([]);CH.cs.setData([]);feedCandles()}CH.timeScale().applyOptions({secondsVisible:r<60});try{CH.timeScale().scrollToRealTime()}catch(e){}}
 $('resChips').onclick=e=>{const b=e.target.closest('[data-res]');if(b&&CH)setRes(+b.dataset.res)};
-function liveTick(){if(!CH||!CH.loaded||!L.px)return;const now=Math.floor(Date.now()/1e3),t=now+TZ;
+function liveTick(){if(!CH||!CH.loaded||!L.px)return;if(document.hidden||$('rcBox').hidden){CH.away=1;return}if(CH.away){CH.away=0;CH.lastT=0;if(CH.res<60){CH.secOn=0;secFeed()}else feedCandles()}const now=Math.floor(Date.now()/1e3),t=now+TZ;
   if(t>(CH.lastT||0)){CH.tk.update({time:t,value:L.px});CH.lastT=t}
   if(CH.res<60)return secFeed(); // shortcut: rebuilds all seconds candles each second (<=3,600 points); update() tripped a chart-library error
   const RS=CH.res||60,m=Math.floor(now/RS)*RS+TZ;if(m>=CH.lastC){const c=CH.live&&CH.live.time===m?CH.live:{time:m,open:L.px,high:L.px,low:L.px,close:L.px};
@@ -862,7 +862,9 @@ function tlDraw(){if(!CH||!CH.cs)return;const now=Date.now()/1e3;CH.tl=CH.tl||{}
 function recDraw(){const e=$('rec');if(!e||typeof LOGS==='undefined')return;const f=(a,ok)=>{const d=a.filter(r=>r.win!=null&&ok(r)).sort((x,y)=>x.s-y.s);return [d.filter(r=>r.win===r.side).length,d.length,d.slice(-12)]};
   const dots=l=>l.map(r=>`<span title="${r.side} · won ${r.win}" style="color:${r.win===r.side?UP:DN}">●</span>`).join(''),[bk,bn,bl]=f(LOGS.cl.a,r=>r.grade!=='C'),[ek,en,el]=f(LOGS.ep.a,()=>1);
   e.innerHTML=`B calls: <b>${bk}/${bn}</b> right ${dots(bl)}<br>End prediction: <b>${ek}/${en}</b> right ${dots(el)}<br><small class="note" style="font-size:10px">Last 12 shown, newest on the right. Full logs further down.</small>`}
-function sigTick(){for(const f of [flipDraw,ccDraw,obDraw,tlDraw,recDraw])try{f()}catch(e){}}
+function sigTick(){if(document.hidden)return;const n=Date.now()/1e3,lc=(L.c||[]).at(-1),k=lc?lc[0]:0,T=L.sigT||(L.sigT={});
+  const due=(id,s)=>{if(n-(T[id]||0)<s)return false;T[id]=n;return true};
+  for(const [f,ok] of [[flipDraw,1],[obDraw,due('ob',2)],[tlDraw,T.tl!==k],[ccDraw,T.cc!==k],[recDraw,due('rec',15)]])if(ok)try{f()}catch(e){}T.tl=T.cc=k}
 function scalpWatch(){const el=$('scalp'),now=Date.now()/1e3,left=L.start+300-now,q=(L.qh||[]).filter(x=>x[1]===L.start);
   const pc=x=>Math.round(x*100)+'%',out=[];if(!q.length||left<60){el.textContent=left<60?'Under 1 minute left: no scalps. Buy and hold or wait for the next round.':'Waiting for Polymarket prices…';return}
   const cur=q[q.length-1],old=q.find(x=>x[0]>=now-65);
@@ -900,7 +902,7 @@ let tvMade=false;function tab(tv){$('tvBox').hidden=!tv;$('rcBox').hidden=tv;$('
 $('tabTV').onclick=()=>tab(true);$('tabRC').onclick=()=>tab(false);setTimeout(()=>tab(localStorage.getItem('chartTab2')!=='rc'),0);
 // Call log: first Up/Down call each round, with the End prediction certainty; settled from Polymarket US (BRTI) after the round.
 // Two logs: graded setup calls, and one End prediction per round (taken a third of the way in; predict_minute.py: calibrated at every minute).
-const PAGEV=84;
+const PAGEV=85;
 const LOGS={cl:{key:'btccalls5',title:'Graded calls log',sub:'every B or C call this page makes, settled from Polymarket US',file:'btc-calls-log.json',what:'calls'},
   ep:{key:'btcpreds5',title:'End prediction log',sub:'one End prediction per round, taken a third of the way in, with how sure it was',file:'btc-end-predictions.json',what:'predictions'}};
 for(const [id,g] of Object.entries(LOGS)){try{g.a=JSON.parse(localStorage.getItem(g.key)||'[]')}catch(e){g.a=[]}
@@ -960,6 +962,8 @@ $('lgcl').onclick=()=>lgTab('cl');$('lgep').onclick=()=>lgTab('ep');lgTab(localS
 let OB={raw:null,rows:[]};try{OB=JSON.parse(localStorage.getItem('btcbook5'))||OB}catch(e){}
 const OBMAX=8000; // shortcut: ~4.5 h of 2-s rows per page (localStorage is shared by all three pages), raise if Martino records longer
 function obLv(a){return (Array.isArray(a)?a:[]).slice(0,5).map(x=>{const px=x.px??x.price,q=x.qty??x.quantity??x.size??x.qtyDecimal;const v=o=>o==null?null:+(typeof o==='object'?o.value:o);return [v(px),v(q)]})}
+function obSave(){try{localStorage.setItem('btcbook5',JSON.stringify(OB))}catch(e){OB.rows.splice(0,1000)}} // every 2 min + when the page is hidden or closed
+addEventListener('pagehide',()=>{if(L.obN)obSave()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&L.obN)obSave()});
 async function obTick(){const m=L.usMkt,now=Date.now()/1e3;if(!m||!L.start||now-(L.obAt||0)<2)return;L.obAt=now;
   // cache-buster: the gateway seemed to serve /book ~30 s stale; falls back to the plain URL if the query is refused
   const gj=async u=>{try{return await getJ(u+'?_='+Date.now())}catch(e){if(e.message==='429')throw e;return getJ(u)}},U='https://gateway.polymarket.us/v1/markets/'+m.slug;
@@ -967,7 +971,7 @@ async function obTick(){const m=L.usMkt,now=Date.now()/1e3;if(!m||!L.start||now-
     if(!OB.raw)OB.raw=JSON.stringify(j).slice(0,3000);if(bb&&!OB.rawBbo)OB.rawBbo=JSON.stringify(bb).slice(0,3000);
     const [S]=pxNow();OB.rows.push([+now.toFixed(1),L.start,Math.round(now-L.start),S?+S.toFixed(2):null,obLv(d.bids||d.bid),obLv(d.offers||d.asks||d.ask),bd?bv(bd.bestBid):null,bd?bv(bd.bestAsk):null,bd?(bd.lastPriceSample?.ts??bd.transactTime??bd.updateTime??bd.timestamp??null):null]);
     if(m.longIsUp)drawDepth(OB.rows.at(-1)[4],OB.rows.at(-1)[5]);
-    if(OB.rows.length>OBMAX)OB.rows.splice(0,OB.rows.length-OBMAX);if(OB.rows.length%15===1)try{localStorage.setItem('btcbook5',JSON.stringify(OB))}catch(e){OB.rows.splice(0,1000)}
+    if(OB.rows.length>OBMAX)OB.rows.splice(0,OB.rows.length-OBMAX);if((L.obN=(L.obN||0)+1)%60===1)obSave()
     $('obMsg').textContent=`${OB.rows.length} snapshots recorded (long side = ${m.longIsUp?'Up':'not confirmed Up'}).`}catch(e){$('obMsg').textContent='Order book not readable: '+e.message}}
 $('obX').onclick=()=>{const blob=new Blob([JSON.stringify({v:2,cols:['t','round','sec','btc','bids','asks','bbo_bid','bbo_ask','bbo_server_time'],...OB})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='btc-orderbook-5m.json';document.body.append(a);a.click();a.remove()};
 function loCalc(){const side=$('loSide').value,px=+$('loPx').value/100,n=+$('loN').value||0,ask=side==='Up'?L.up:(L.upBid?1-L.upBid:null),p=endPred(),ch=p==null?null:(side==='Up'?p:1-p);
@@ -1001,7 +1005,7 @@ $('myList').onclick=e=>{const v=e.target.closest('[data-my]')?.dataset.my;if(v){
 $('myTap').onclick=()=>{lvTap=!lvTap;$('myTap').className=lvTap?'main':'';$('myTap').textContent=lvTap?'Tap the chart now…':'Tap chart to add'};
 if(CH)CH.subscribeClick(pt=>{if(!lvTap||!pt.point)return;const v=CH.cs.coordinateToPrice(pt.point.y);if(v)myAdd(v);$('myTap').click()});
 setTimeout(myDraw,0);
-function dashTick(){lvDraw();tbShow();epShow();loCalc();obTick();clTick();scalpWatch();sigTick();const t=id=>$(id).textContent;$('dPx').textContent=t('px');$('dTg').textContent=t('tg');$('dTgS').textContent=t('t_tg')||'…';$('dMn').textContent=t('mn');
+function dashTick(){lvDraw();tbShow();epShow();if(!document.hidden)loCalc();obTick();clTick();if(!document.hidden&&$('scBox').style.display!=='none')scalpWatch();sigTick();const t=id=>$(id).textContent;$('dPx').textContent=t('px');$('dTg').textContent=t('tg');$('dTgS').textContent=t('t_tg')||'…';$('dMn').textContent=t('mn');
   const now=Date.now()/1e3,tk=(L.ticks||[]).filter(x=>x[0]>now-60);
   $('dEst').textContent=tk.length?usd(tk.reduce((a,x)=>a+x[1],0)/tk.length):'–';
   const pq=x=>x==null?'–':Math.round(x*100)+'%';$('qUp').textContent=pq(L.up);$('qSrc').textContent=L.bookSrc==='Polymarket US'?'(US)':'(main site)';$('qDn').textContent=pq(L.upBid?1-L.upBid:null);
@@ -1106,9 +1110,9 @@ async function loop(){
 }
 draw();loop();setInterval(loop,5000);function banner(){banner0();dashTick()}
 function banner0(){const a=$('act'),h=L.hold,c=L.call,c2=x=>Math.round(x*100)+'¢',pc=x=>Math.round(x*100)+'%';const rg=n=>{const b=BAND(n);return b[0]<0.05?`up to ${pc(b[1])}`:`${pc(b[0])}–${pc(b[1])}`},askOf=sd=>sd==='Up'?L.up:(L.upBid?1-L.upBid:null),SELLTXT='SELL at 100% (hold to settle) · CUT at ~10% (I\'ll say SELL NOW)';{const pr=h&&h.fresh?h.paid:c?(c.side==='Up'?L.up:(L.upBid?1-L.upBid:null)):null;$('stake').textContent=c&&c.grade==='C'&&true&&!/\(Binance\)/.test(c.name)&&!(h&&h.fresh)?'':c&&c.grade==='C'&&!(h&&h.fresh)&&pr?`C trade: 1 share at most (about ${Math.round((pr+fee(pr))*100)}¢).`:pr?stakeText(pr):num($('bank').value)?'Stake size shows when there is a BUY call.':'Type your bankroll for a stake size.'}$('soldRow').hidden=!h;$('soldRow').style.display=$('soldRow').hidden?'none':'flex';if(h&&h.bid&&document.activeElement!==$('soldPx'))$('soldPx').value=Math.round(h.bid*100);
-  a.style.fontSize='';const put=(bg,fg,head,rows,note)=>{const hot=bg===UP||bg===DN||bg==='#f0a500'||bg==='var(--teal)',ac=hot?(bg==='var(--teal)'?UP:bg):'#9aa3ad';a.style.background=hot?ac+'14':'#0b0f14';a.style.boxShadow=hot?`inset 0 0 0 1px ${ac}66,0 0 28px ${ac}2e`:'inset 0 0 0 1px #232b36';{const o=$('tbAct');if(o)o.style.borderColor=hot?ac:'#232b36'}a.style.color='var(--ink)';a.innerHTML=`<div style="font:900 clamp(30px,3.2vw,46px)/1.02 Inter,sans-serif;letter-spacing:.02em;color:${ac};text-shadow:${hot?`0 0 18px ${ac}55`:'none'};padding:4px 0 2px">${head}</div>`
+  a.style.fontSize='';const put=(bg,fg,head,rows,note)=>{const hot=bg===UP||bg===DN||bg==='#f0a500'||bg==='var(--teal)',ac=hot?(bg==='var(--teal)'?UP:bg):'#9aa3ad';a.style.background=hot?ac+'14':'#0b0f14';a.style.boxShadow=hot?`inset 0 0 0 1px ${ac}66,0 0 28px ${ac}2e`:'inset 0 0 0 1px #232b36';{const o=$('tbAct');if(o)o.style.borderColor=hot?ac:'#232b36'}a.style.color='var(--ink)';const H_=`<div style="font:900 clamp(30px,3.2vw,46px)/1.02 Inter,sans-serif;letter-spacing:.02em;color:${ac};text-shadow:${hot?`0 0 18px ${ac}55`:'none'};padding:4px 0 2px">${head}</div>`
     +(rows&&rows.length?`<div style="display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin-top:6px;font:600 13px/1.3 Inter,sans-serif;text-align:left">${rows.map(([k,v])=>`<span style="opacity:.7">${k}</span><span>${v}</span>`).join('')}</div>`:'')
-    +(note?`<div style="margin-top:6px;font:500 11px/1.35 Inter,sans-serif;opacity:.8;text-align:left">${note}</div>`:'')};
+    +(note?`<div style="margin-top:6px;font:500 11px/1.35 Inter,sans-serif;opacity:.8;text-align:left">${note}</div>`:'');if(a._h!==H_){a._h=H_;a.innerHTML=H_}};
   const SELLR=['Sell at','100% (hold to settle)'],CUTR=['Cut at','~10% (I\'ll say SELL NOW)'],SD=h&&h.side.toUpperCase();
   if(h){const tp=h.tpAt?[ 'Sell at',pc(h.tpAt)+' or 100% (hold)']:SELLR;
     if(h.sell==='tp')return put('#f0a500','#000',`SELL YOUR ${SD} NOW`,[['Why','take profit'],['Sell gets',c2(h.net)],['Math says worth',c2(h.fairS)]]);
