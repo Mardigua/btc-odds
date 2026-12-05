@@ -57,9 +57,10 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 .logtab td,.logtab th{padding:6px 6px;border-bottom:1px solid var(--rule)}.logtab th{color:var(--mute);font-weight:600}.clchip{border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700}
 .tile small{display:block;font-size:12px;color:var(--mute)}.tile b{display:block;font:800 clamp(18px,4.6vw,26px)/1.2 Inter,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dgrid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}@media(min-width:900px){.dgrid{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
-.card h3{font:800 14px/1.2 Inter,sans-serif;margin:2px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--rule);letter-spacing:.04em;text-transform:uppercase}.tile,.card{border-color:#3d414a!important;box-shadow:0 1px 0 #0006}.card{padding:12px 14px!important}.sec{border:1px solid #3d414a;border-radius:10px;padding:10px 12px;margin:12px 0 0;background:#1d1f24}.sec>h3:first-child{margin-top:0!important}.fact{border:1px solid #3d414a;border-radius:8px}details{border:1px solid #3d414a;border-radius:10px;padding:8px 12px;margin:8px 0}.trends div,.quotes div,.rev div{border-color:#3d414a!important}.card h3 small{font-weight:400;color:var(--mute);margin-left:6px;letter-spacing:0}
+.card h3{font:800 14px/1.2 Inter,sans-serif;margin:2px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--rule);letter-spacing:.04em;text-transform:uppercase}.tile,.card{border-color:#555a66!important;box-shadow:0 1px 0 #0006}.card{padding:12px 14px!important}.sec{border:1px solid #555a66;border-radius:10px;padding:10px 12px;margin:12px 0 0;background:#1d1f24}.sec>h3:first-child{margin-top:0!important}.fact{border:1px solid #555a66;border-radius:8px}details{border:1px solid #555a66;border-radius:10px;padding:8px 12px;margin:8px 0}.trends div,.quotes div,.rev div{border-color:#555a66!important}.card h3 small{font-weight:400;color:var(--mute);margin-left:6px;letter-spacing:0}
 .trends{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}.trends div{border:1px solid var(--rule);border-radius:8px;padding:6px 8px;font-size:12px;color:var(--mute)}.trends b{display:block;font-size:14px;line-height:1.25}
 .pcrow2{display:grid;gap:12px;grid-template-columns:1fr 1fr}@media(max-width:560px){.pcrow2{grid-template-columns:1fr}}.pcrow{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);margin-top:10px}.pcrow>.card{background:#1d1f24}.rcol{display:flex;flex-direction:column}@media(max-width:899px){.dgrid>.rcol{order:-1}.rcol .pcrow{order:-1;margin:0 0 12px}}
+.sub{border:1px solid #555a66;border-radius:10px;padding:8px 10px;margin:8px 0 0;background:#26282e}.sub>.lab{text-align:center;margin:0 0 6px;font:700 11px/1.2 Inter,sans-serif;letter-spacing:.06em;color:var(--mute)}#tbAct{border-width:2px;transition:border-color .3s}
 .ring{width:100px;height:100px;margin:2px auto 8px;border-radius:50%;border:5px solid var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:0 0 22px rgba(255,255,255,.08)}
 .ring b{font:800 26px/1 Inter,sans-serif}.ring small{font-size:10px;color:var(--mute);letter-spacing:.04em;margin-top:4px;max-width:96px}
 .quotes,.rev{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.quotes div,.rev div{border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--mute)}.quotes b{display:block;font:800 22px/1.2 Inter,sans-serif}
@@ -111,18 +112,18 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   <div id="loOut" class="tiles" style="margin:10px 0 6px"></div>
   <p class="note" id="loNote" style="margin:0"></p></div></div></div>
 <div class="card rcol"><div class="sec" style="margin-top:0" id="tbox"><h3 style="text-align:center;margin-bottom:2px">Trade box</h3>
-  <div id="tbRound" style="text-align:center;font:800 15px/1.3 Inter,sans-serif;margin:0 0 8px;color:var(--yel)">This round</div>
-  <div id="bnBox" style="margin:0 0 8px"><div id="bnMsg" style="padding:8px 10px;border-radius:8px;border:1px solid var(--rule);font:900 18px/1.25 Inter,sans-serif;text-align:center;background:#2e3036;color:#c9cbd1">Binance: connecting…</div>
+  <div id="tbRound" class="sub" style="margin-top:0;text-align:center;font:800 15px/1.3 Inter,sans-serif;color:var(--yel)">This round</div>
+  <div id="bnBox" class="sub"><div id="bnMsg" style="padding:8px 10px;border-radius:8px;border:1px solid var(--rule);font:900 18px/1.25 Inter,sans-serif;text-align:center;background:#2e3036;color:#c9cbd1">Binance: connecting…</div>
   <label class="note" style="display:block;text-align:center;font-size:11px;margin-top:2px"><input type="checkbox" id="bnBeep" autocomplete="off" style="width:14px;height:14px;min-height:0;padding:0;margin:0 4px 0 0;vertical-align:middle"> Beep when the Binance call fires</label></div>
-    <div style="display:flex;gap:10px;align-items:center"><div class="ring" id="ring" style="flex:none;margin:0"><b id="ringTx">WAIT</b><small id="ringSub">loading</small></div>
+    <div class="sub" id="tbAct"><div class="lab">THE CALL</div><div style="display:flex;gap:10px;align-items:center"><div class="ring" id="ring" style="flex:none;margin:0"><b id="ringTx">WAIT</b><small id="ringSub">loading</small></div>
   <div id="act" style="flex:1;margin:0;padding:10px;border-radius:8px;font:700 14px/1.35 Inter,sans-serif;text-align:center;background:var(--card)">NO TRADE</div></div>
-  <div id="tbTime" style="text-align:center;font:700 13px/1.35 Inter,sans-serif;margin:6px 0 0;color:var(--yel)"></div>
-  <div style="margin-top:10px;border-top:1px solid var(--rule);padding-top:8px"><div class="note" style="text-align:center;margin:0 0 4px;font-weight:700;letter-spacing:.04em">HOW THIS ROUND ENDS · End prediction</div>
+  <div id="tbTime" style="text-align:center;font:700 13px/1.35 Inter,sans-serif;margin:6px 0 0;color:var(--yel)"></div></div>
+  <div class="sub"><div class="lab">HOW THIS ROUND ENDS · END PREDICTION</div>
   <div id="ep" style="text-align:center;margin:0"><b id="epTx" style="font:900 30px/1.05 Inter,sans-serif;letter-spacing:-.01em">–</b><div style="height:8px;border-radius:4px;background:var(--rule);margin:6px 0"><div id="epBar" style="height:8px;border-radius:4px;width:50%;background:var(--mute)"></div></div><div id="epMk" style="font-size:14px;font-weight:700"></div><small id="epSub" class="note" style="display:block;font-size:11px;line-height:1.35"></small></div></div>
-  <div style="margin-top:10px;border-top:1px solid var(--rule);padding-top:8px"><div class="note" style="text-align:center;margin:0 0 4px;font-weight:700;letter-spacing:.04em">SCALP · quick in-and-out</div>
-  <div id="scalp" style="border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:13px;background:#2e3036;color:#c9cbd1">Watching…</div></div>
-  <div class="note" style="margin:10px 0 8px;text-align:center"><label>My bankroll $<input id="bank" inputmode="decimal" size="5" style="width:5em"></label> <span id="stake"></span></div>
-  <div id="soldRow" hidden style="margin:0 0 8px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap"><button type="button" class="main" id="soldBtn">I sold</button><label>at <input id="soldPx" inputmode="numeric" size="3" style="width:4em">¢ per share</label></div>
+  <div class="sub"><div class="lab">SCALP · QUICK IN-AND-OUT</div>
+  <div id="scalp" style="font-size:13px;color:#c9cbd1">Watching…</div></div>
+  <div class="note sub" style="text-align:center"><label>My bankroll $<input id="bank" inputmode="decimal" size="5" style="width:5em"></label> <span id="stake"></span></div>
+  <div id="soldRow" hidden style="margin:8px 0 0;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap"><button type="button" class="main" id="soldBtn">I sold</button><label>at <input id="soldPx" inputmode="numeric" size="3" style="width:4em">¢ per share</label></div>
 </div>
 </div>
 </div>
@@ -165,7 +166,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 68 (Trade box: call, End prediction and scalp line in one box; 4 Candlestick Bible setups; one-tap log download. Before that: chart labels patterns like double top with their tested numbers, order book depth chart).</p>
+  <p class="note">Page version 69 (outlined sections in the Trade box, coloured outline on the call). Before that, version 68 (Trade box: call, End prediction and scalp line in one box; 4 Candlestick Bible setups; one-tap log download. Before that: chart labels patterns like double top with their tested numbers, order book depth chart).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -794,7 +795,7 @@ let tvMade=false;function tab(tv){$('tvBox').hidden=!tv;$('rcBox').hidden=tv;$('
 $('tabTV').onclick=()=>tab(true);$('tabRC').onclick=()=>tab(false);setTimeout(()=>tab(localStorage.getItem('chartTab')!=='rc'),0);
 // Call log: first Up/Down call each round, with the End prediction certainty; settled from Polymarket US (BRTI) after the round.
 // Two logs: graded setup calls, and one End prediction per round (taken a third of the way in; predict_minute.py: calibrated at every minute).
-const PAGEV=68;
+const PAGEV=69;
 const LOGS={cl:{key:'btccallsh',title:'Graded calls log',sub:'every B or C call this page makes, settled from Polymarket US',file:'btc-calls-log.json',what:'calls'},
   ep:{key:'btcpredsh',title:'End prediction log',sub:'one End prediction per round, taken a third of the way in, with how sure it was',file:'btc-end-predictions.json',what:'predictions'}};
 for(const [id,g] of Object.entries(LOGS)){try{g.a=JSON.parse(localStorage.getItem(g.key)||'[]')}catch(e){g.a=[]}
@@ -997,7 +998,7 @@ async function loop(){
 }
 draw();loop();setInterval(loop,5000);function banner(){banner0();dashTick()}
 function banner0(){const a=$('act'),h=L.hold,c=L.call,c2=x=>Math.round(x*100)+'¢',pc=x=>Math.round(x*100)+'%';const rg=n=>{const b=BAND(n);return b[0]<0.05?`up to ${pc(b[1])}`:`${pc(b[0])}–${pc(b[1])}`},askOf=sd=>sd==='Up'?L.up:(L.upBid?1-L.upBid:null),SELLTXT='SELL at 100% (hold to settle) · CUT at ~10% (I\'ll say SELL NOW)';{const pr=h&&h.fresh?h.paid:c?(c.side==='Up'?L.up:(L.upBid?1-L.upBid:null)):null;$('stake').textContent=c&&c.grade==='C'&&!(h&&h.fresh)&&pr?`C trade: 1 share at most (about ${Math.round((pr+fee(pr))*100)}¢).`:pr?stakeText(pr):num($('bank').value)?'Stake size shows when there is a BUY call.':'Type your bankroll for a stake size.'}$('soldRow').hidden=!h;$('soldRow').style.display=$('soldRow').hidden?'none':'flex';if(h&&h.bid&&document.activeElement!==$('soldPx'))$('soldPx').value=Math.round(h.bid*100);
-  a.style.fontSize='';const put=(bg,fg,head,rows,note)=>{a.style.background=bg;a.style.color=fg;a.innerHTML=`<div style="font:900 20px/1.15 Inter,sans-serif">${head}</div>`
+  a.style.fontSize='';const put=(bg,fg,head,rows,note)=>{a.style.background=bg;{const o=$('tbAct');if(o)o.style.borderColor=bg===UP||bg===DN||bg==='#f0a500'?bg:'#6b6f78'}a.style.color=fg;a.innerHTML=`<div style="font:900 20px/1.15 Inter,sans-serif">${head}</div>`
     +(rows&&rows.length?`<div style="display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin-top:6px;font:600 13px/1.3 Inter,sans-serif;text-align:left">${rows.map(([k,v])=>`<span style="opacity:.7">${k}</span><span>${v}</span>`).join('')}</div>`:'')
     +(note?`<div style="margin-top:6px;font:500 11px/1.35 Inter,sans-serif;opacity:.8;text-align:left">${note}</div>`:'')};
   const SELLR=['Sell at','100% (hold to settle)'],CUTR=['Cut at','~10% (I\'ll say SELL NOW)'],SD=h&&h.side.toUpperCase();
