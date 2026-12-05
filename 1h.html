@@ -64,7 +64,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 .ring b{font:800 26px/1 Inter,sans-serif}.ring small{font-size:10px;color:var(--mute);letter-spacing:.04em;margin-top:4px;max-width:96px}
 .quotes,.rev{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.quotes div,.rev div{border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--mute)}.quotes b{display:block;font:800 22px/1.2 Inter,sans-serif}
 .rev b{display:block;font:800 15px/1.3 Inter,sans-serif;color:var(--ink);margin:2px 0}
-</style></head><body>
+@keyframes bnFlash{50%{filter:brightness(1.6)}}</style></head><body>
 <div class="band dash">
 <div class="dhead"><b>BTC UP / DOWN</b><span>1 HOUR · LIVE · <a href="./" style="color:var(--mute)">15 min</a> · <a href="5m.html" style="color:var(--mute)">5 min</a></span></div>
 <div class="note" style="margin:4px 0 8px;padding:8px;border:1px solid #f0a500;border-radius:8px">1-hour rounds are not graded yet, so every call here is grey C (1 share at most). Help me grade them: scroll to "Download Polymarket US history (for Claude)", pick last 30 days, and send me the file.</div>
@@ -99,6 +99,8 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   <div id="loOut" class="tiles" style="margin:10px 0 6px"></div>
   <p class="note" id="loNote" style="margin:0"></p></div></div></div>
 <div class="card rcol"><div class="sec" style="margin-top:0"><h3 style="text-align:center">Scalp watch<small>quick in-and-out</small></h3>
+  <div id="bnBox" style="margin:0 0 8px"><div id="bnMsg" style="padding:8px 10px;border-radius:8px;border:1px solid var(--rule);font:900 18px/1.25 Inter,sans-serif;text-align:center;background:#2e3036;color:#c9cbd1">Binance: connecting…</div>
+  <label class="note" style="display:block;text-align:center;font-size:11px;margin-top:2px"><input type="checkbox" id="bnBeep" style="width:14px;height:14px;min-height:0;padding:0;margin:0 4px 0 0;vertical-align:middle"> Beep when the Binance call fires</label></div>
   <div id="scalp" style="border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:14px;background:#2e3036;color:#c9cbd1">Watching…</div></div>
 <div class="pcrow">
 <div class="card"><h3 style="text-align:center">End prediction</h3>
@@ -107,7 +109,6 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 <div class="card"><h3 style="text-align:center">The call<small>this round</small></h3>
   <div style="display:flex;gap:10px;align-items:center"><div class="ring" id="ring" style="flex:none;margin:0"><b id="ringTx">WAIT</b><small id="ringSub">loading</small></div>
   <div id="act" style="flex:1;margin:0;padding:10px;border-radius:8px;font:700 14px/1.35 Inter,sans-serif;text-align:center;background:var(--card)">NO TRADE</div></div>
-  <div class="note" id="bnMsg" style="margin:6px 0 0;text-align:center;font-size:11px"></div>
   <div class="note" style="margin:0 0 8px;text-align:center"><label>My bankroll $<input id="bank" inputmode="decimal" size="5" style="width:5em"></label> <span id="stake"></span></div>
   <div id="soldRow" hidden style="margin:0 0 8px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap"><button type="button" class="main" id="soldBtn">I sold</button><label>at <input id="soldPx" inputmode="numeric" size="3" style="width:4em">¢ per share</label></div>
   </div>
@@ -153,7 +154,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 58 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 59 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -548,12 +549,17 @@ async function bnRound(){const f=BN.feeds[BN.i];if(!BNON||!BN.px||!L.start||(BN.
     const c0=k.find(r=>r[0]===L.start),cl=k.filter(r=>r[0]<L.start).slice(-60).map(r=>r[2]),d=cl.slice(1).map((v,i)=>Math.log(v/cl[i])),m=d.reduce((a,b)=>a+b,0)/(d.length||1);
     if(c0&&d.length>=30){BN.b0=c0[1];BN.sig=Math.sqrt(d.reduce((a,b)=>a+(b-m)**2,0)/(d.length-1))/Math.sqrt(60)}}catch(e){BN.st=null}}
 function bnFair(){if(!BN.b0||!BN.sig||!BN.px||Date.now()-BN.at>5000)return null;const left=Math.max(L.start+3600-Date.now()/1e3,1);return Phi(Math.log(BN.px/BN.b0)/(BN.sig*Math.sqrt(left)))}
-function bnSide(){L.bnSd=null;bnRound();const f=bnFair(),el=Date.now()/1e3-L.start,fd=BN.feeds[BN.i][0];
-  if(!BNON){return null}
-  if(f==null){$('bnMsg').textContent=BN.px?`Binance check: reading ${fd}…`:'Binance check: connecting…';return null}
-  $('bnMsg').textContent=`Binance check (${fd}, C test): Up ${Math.round(f*100)}%`+(fd==='Coinbase'?' · no Binance feed reachable, using Coinbase instead':'');
-  L.bnSd=null;if(el<=0||el>=3600-30)return null;
-  for(const [sd,p,fr] of [['Up',L.up,f],['Down',L.upBid?1-L.upBid:null,1-f]])if(p&&p>=0.30&&p<=0.70&&fr-p-fee(p)>0.10)return L.bnSd=sd;return null}
+function bnSide(){L.bnSd=null;if(!BNON){$('bnBox').hidden=true;return null}bnRound();const f=bnFair(),el=Date.now()/1e3-L.start,fd=BN.feeds[BN.i][0],m=$('bnMsg');
+  const show=(t,bg,fg,fl,sub)=>{m.innerHTML=t+(sub?`<div style="font:600 12px/1.35 Inter,sans-serif;opacity:.85;margin-top:2px">${sub}</div>`:'');m.style.background=bg;m.style.color=fg;m.style.animation=fl?'bnFlash 1s 4':''};
+  if(f==null)return show(BN.px?`Binance: reading ${fd}…`:'Binance: connecting…','#2e3036','#c9cbd1'),null;
+  const src=fd==='Coinbase'?' · no Binance feed reachable, using Coinbase':fd==='Binance futures'?'':` · via ${fd}`;
+  const best=fr=>{for(let q=0.70;q>=0.30-1e-9;q-=0.01)if(fr-q-fee(q)>0.10)return q;return null}; // highest price that still clears the 10¢ edge
+  let hit=null;if(el>0&&el<3600-30)for(const [sd,p,fr] of [['Up',L.up,f],['Down',L.upBid?1-L.upBid:null,1-f]])if(p&&p>=0.30&&p<=0.70&&fr-p-fee(p)>0.10){hit=[sd,p,best(fr),fr-p-fee(p)];break}
+  if(!hit)return show('Binance: no edge','#2e3036','#c9cbd1',false,`Binance says Up ${Math.round(f*100)}% · Polymarket Up costs ${L.up?Math.round(L.up*100)+'¢':'–'}${src}`),null;
+  const [sd,p,mx,ed]=hit;if(L.bnFired!==L.start){L.bnFired=L.start;if($('bnBeep').checked)try{const a=new AudioContext(),o=a.createOscillator();o.frequency.value=880;o.connect(a.destination);o.start();o.stop(a.currentTime+0.4)}catch(e){}}
+  show(`BUY ${sd.toUpperCase()} NOW (Binance edge +${Math.round(ed*100)}¢)`,sd==='Up'?UP:DN,'#fff',true,`Pay up to ${Math.round(mx*100)}¢ (now ${Math.round(p*100)}¢) · hold to the end · 1 share · C test${src}`);
+  return L.bnSd=sd}
+$('bnBeep').checked=localStorage.getItem('bnBeep')==='1';$('bnBeep').onchange=()=>localStorage.setItem('bnBeep',$('bnBeep').checked?'1':'0');
 setTimeout(bnConnect,0);
 function grades(eu,ed){L.eu=eu;L.ed=ed;L.mixed=false;L.call=null;L.band=null;const act=patternsNow();L.act=act;
   for(const [e,sd_] of [[eu,'Up'],[ed,'Down/short']])for(const gp of [12,8,3])if(e!=null&&e>=gp/100){act.push(`Math gap over ${gp}c (${sd_})`);break}
