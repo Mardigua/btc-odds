@@ -152,7 +152,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 56 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 57 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -698,15 +698,17 @@ $('lgcl').onclick=()=>lgTab('cl');$('lgep').onclick=()=>lgTab('ep');lgTab(localS
 // Order book recorder (data only, no signals): Polymarket US book for the current round every 5 s while the page is open.
 // Row: [unix s, round start, sec into round, BTC, [[bid px, qty] x5], [[ask px, qty] x5]]. Format of /book is undocumented, so the first raw reply is kept too.
 let OB={raw:null,rows:[]};try{OB=JSON.parse(localStorage.getItem('btcbookh'))||OB}catch(e){}
-const OBMAX=6000; // shortcut: ~8 h of 5-s rows per page (localStorage is shared by all three pages), raise if Martino records longer
+const OBMAX=8000; // shortcut: ~4.5 h of 2-s rows per page (localStorage is shared by all three pages), raise if Martino records longer
 function obLv(a){return (Array.isArray(a)?a:[]).slice(0,5).map(x=>{const px=x.px??x.price,q=x.qty??x.quantity??x.size??x.qtyDecimal;const v=o=>o==null?null:+(typeof o==='object'?o.value:o);return [v(px),v(q)]})}
-async function obTick(){const m=L.usMkt,now=Date.now()/1e3;if(!m||!L.start||now-(L.obAt||0)<5)return;L.obAt=now;
-  try{const j=await getJ('https://gateway.polymarket.us/v1/markets/'+m.slug+'/book'),d=j.marketData||j.book||j;
-    if(!OB.raw)OB.raw=JSON.stringify(j).slice(0,3000);
-    const [S]=pxNow();OB.rows.push([Math.round(now),L.start,Math.round(now-L.start),S?+S.toFixed(2):null,obLv(d.bids||d.bid),obLv(d.offers||d.asks||d.ask)]);
-    if(OB.rows.length>OBMAX)OB.rows.splice(0,OB.rows.length-OBMAX);if(OB.rows.length%6===1)try{localStorage.setItem('btcbookh',JSON.stringify(OB))}catch(e){OB.rows.splice(0,1000)}
+async function obTick(){const m=L.usMkt,now=Date.now()/1e3;if(!m||!L.start||now-(L.obAt||0)<2)return;L.obAt=now;
+  // cache-buster: the gateway seemed to serve /book ~30 s stale; falls back to the plain URL if the query is refused
+  const gj=async u=>{try{return await getJ(u+'?_='+Date.now())}catch(e){return getJ(u)}},U='https://gateway.polymarket.us/v1/markets/'+m.slug;
+  try{const [j,bb]=await Promise.all([gj(U+'/book'),gj(U+'/bbo').catch(()=>null)]),d=j.marketData||j.book||j,bd=bb&&(bb.marketData||bb),bv=o=>o==null?null:+(typeof o==='object'?o.value:o);
+    if(!OB.raw)OB.raw=JSON.stringify(j).slice(0,3000);if(bb&&!OB.rawBbo)OB.rawBbo=JSON.stringify(bb).slice(0,3000);
+    const [S]=pxNow();OB.rows.push([+now.toFixed(1),L.start,Math.round(now-L.start),S?+S.toFixed(2):null,obLv(d.bids||d.bid),obLv(d.offers||d.asks||d.ask),bd?bv(bd.bestBid):null,bd?bv(bd.bestAsk):null,bd?(bd.transactTime??bd.updateTime??bd.timestamp??bd.lastUpdated??null):null]);
+    if(OB.rows.length>OBMAX)OB.rows.splice(0,OB.rows.length-OBMAX);if(OB.rows.length%15===1)try{localStorage.setItem('btcbookh',JSON.stringify(OB))}catch(e){OB.rows.splice(0,1000)}
     $('obMsg').textContent=`${OB.rows.length} snapshots recorded (long side = ${m.longIsUp?'Up':'not confirmed Up'}).`}catch(e){$('obMsg').textContent='Order book not readable: '+e.message}}
-$('obX').onclick=()=>{const blob=new Blob([JSON.stringify({v:1,cols:['t','round','sec','btc','bids','asks'],...OB})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='btc-orderbook-1h.json';document.body.append(a);a.click();a.remove()};
+$('obX').onclick=()=>{const blob=new Blob([JSON.stringify({v:2,cols:['t','round','sec','btc','bids','asks','bbo_bid','bbo_ask','bbo_server_time'],...OB})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='btc-orderbook-1h.json';document.body.append(a);a.click();a.remove()};
 function loCalc(){const side=$('loSide').value,px=+$('loPx').value/100,n=+$('loN').value||0,ask=side==='Up'?L.up:(L.upBid?1-L.upBid:null),p=endPred(),ch=p==null?null:(side==='Up'?p:1-p);
   const tile=(l,v,c,sub)=>`<div class="tile"><small>${l}</small><b style="color:${c||'var(--ink)'};font-size:20px">${v}</b>${sub?`<small>${sub}</small>`:''}</div>`,usd2=v=>'$'+v.toFixed(2);
   if(!(px>0&&px<1&&n>0)){$('loOut').innerHTML='';$('loNote').textContent=`Type a limit price under 100¢. ${side} costs ${ask?Math.round(ask*100)+'¢':'–'} right now.`;return}
