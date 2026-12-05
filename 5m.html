@@ -187,7 +187,7 @@ function thApply(){const r=document.documentElement.style;for(const k of ['bg','
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 77 (C calls hidden unless Show C calls is on in ⚙). Before that, version 74 (Background colour no longer changes text boxes; they have their own colour). Before that, version 73 (optional snow behind the panels). Before that, version 72 (colours you can set with hex codes, gear button at the top). Before that, version 71 (black log download button). Before that, version 70 (darker desktop layout: chart and Trade box side by side at the top, big action panel, TradingView default). Before that, version 69 (outlined sections in the Trade box, coloured outline on the call). Before that, version 68 (Trade box: call, End prediction and scalp line in one box; 4 Candlestick Bible setups; one-tap log download. Before that: chart labels patterns like double top with their tested numbers, order book depth chart).</p>
+  <p class="note">Page version 78 (C calls hidden unless Show C calls is on in ⚙). Before that, version 74 (Background colour no longer changes text boxes; they have their own colour). Before that, version 73 (optional snow behind the panels). Before that, version 72 (colours you can set with hex codes, gear button at the top). Before that, version 71 (black log download button). Before that, version 70 (darker desktop layout: chart and Trade box side by side at the top, big action panel, TradingView default). Before that, version 69 (outlined sections in the Trade box, coloured outline on the call). Before that, version 68 (Trade box: call, End prediction and scalp line in one box; 4 Candlestick Bible setups; one-tap log download. Before that: chart labels patterns like double top with their tested numbers, order book depth chart).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -230,6 +230,7 @@ function thApply(){const r=document.documentElement.style;for(const k of ['bg','
 <div class="band">
 <h2>Round recorder</h2>
 <p class="sub">While this page is open, it saves each 5-minute round every 10 seconds: Polymarket Up price (buy and sell), BTC price, price to beat, fair chance, which setups were active, and who won. Saved on this device only. Tap Export and send the file to Claude to regrade the setups on current rounds. Rounds where the page was closed part way are marked partial.</p>
+<div class="chips"><button type="button" class="main" id="usOld">Download October history (for Claude)</button> <span class="note" id="usOldMsg">Gets every week before the files Claude already has, back to when these markets started (one file per week). Keep the page open; tap again to carry on if it stops.</span></div>
 <div class="chips"><button type="button" class="main" id="usHist">Download Polymarket US history (for Claude)</button> <select id="usDays" style="min-height:44px"><option value="1">last 1 day</option><option value="3" selected>last 3 days</option><option value="7">last 7 days</option><option value="14">last 14 days</option><option value="30">last 30 days</option><option value="all">as far back as it goes (about 1 hour, one file per week)</option></select> <button type="button" id="usReset">Start over</button></div>
 <p class="note" id="usHistMsg">Fetches past BTC 5-minute rounds from Polymarket US (price to beat, result, Up price every minute, BTC price every minute) and saves one file. Send that file to Claude to regrade the setups on Polymarket US. Takes about 1 minute per day of history (30 days is about 30 minutes); keep this page open and the screen on. "As far back as it goes" saves one file per week and remembers where it got to, so if it stops, tap the button again to carry on.</p>
 <div class="chips"><button type="button" id="obX">Download order book recording (for Claude)</button> <span class="note" id="obMsg"></span></div>
@@ -755,6 +756,16 @@ $('usHist').onclick=async()=>{const v=$('usDays').value,now=Math.floor(Date.now(
       msg.textContent=`Saved week ${wk} (${got} rounds). Going further back…`}}
   catch(e){msg.textContent='Stopped: '+e.message+'. Tap the button again to carry on from where it stopped.'}
   finally{btn.disabled=false}};
+// The weeks Claude is missing: everything before the oldest round in its files (OLDEND), one file per week, resumable.
+const OLDEND=1793811900;
+$('usOld').onclick=async()=>{const msg=$('usOldMsg'),btn=$('usOld'),K='usOld'+OLDEND;btn.disabled=true;let end=+localStorage.getItem(K)||OLDEND,n=0;
+  try{for(;;){const lab=`Week before ${usDay(end)}: `,out=await usRange(end,604800/300,msg,lab);
+      if(out.blocked){msg.textContent='Polymarket US blocked this browser from reading its data ('+out.blocked+'). Tell Claude.';return}
+      const got=out.rounds.filter(x=>x.ptb).length;
+      if(!got){msg.textContent=`Done: nothing older than ${usDay(end)}. ${n?`Saved ${n} more weekly file${n>1?'s':''} this time. `:''}Send all the files to Claude.`;return}
+      usSave(out,`polymarket-us-btc5m-old-week-${usDay(end-604800)}.json`);n++;end-=604800;localStorage.setItem(K,end);
+      msg.textContent=`Saved the week from ${usDay(end)} (${got} rounds). Going further back…`}}
+  catch(e){msg.textContent='Stopped: '+e.message+'. Tap the button again to carry on.'}finally{btn.disabled=false}};
 $('usReset').onclick=()=>{localStorage.removeItem('usHistOldest5');localStorage.removeItem('usHistFiles5');$('usHistMsg').textContent='Reset. The next "as far back as it goes" run starts from now.'};
 $('rclr').onclick=()=>{if(confirm('Delete all saved rounds? Export first if you want to keep them.')){R=[];rsave()}};
 rinfo();R.filter(r=>!r.win&&r.end).slice(-10).forEach(rwin);
