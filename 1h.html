@@ -57,7 +57,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 .logtab td,.logtab th{padding:6px 6px;border-bottom:1px solid var(--rule)}.logtab th{color:var(--mute);font-weight:600}.clchip{border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700}
 .tile small{display:block;font-size:12px;color:var(--mute)}.tile b{display:block;font:800 clamp(18px,4.6vw,26px)/1.2 Inter,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dgrid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}@media(min-width:900px){.dgrid{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
-.card h3{font:800 14px/1.2 Inter,sans-serif;margin:2px 0 8px;letter-spacing:.04em}.card h3 small{font-weight:400;color:var(--mute);margin-left:6px;letter-spacing:0}
+.card h3{font:800 14px/1.2 Inter,sans-serif;margin:2px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--rule);letter-spacing:.04em;text-transform:uppercase}.tile,.card{border-color:#3d414a!important;box-shadow:0 1px 0 #0006}.card{padding:14px 16px!important}.sec{border:1px solid #3d414a;border-radius:10px;padding:10px 12px;margin:12px 0 0;background:#1d1f24}.sec>h3:first-child{margin-top:0!important}.fact{border:1px solid #3d414a;border-radius:8px}details{border:1px solid #3d414a;border-radius:10px;padding:8px 12px;margin:8px 0}.trends div,.quotes div,.rev div{border-color:#3d414a!important}.card h3 small{font-weight:400;color:var(--mute);margin-left:6px;letter-spacing:0}
 .trends{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}.trends div{border:1px solid var(--rule);border-radius:8px;padding:6px 8px;font-size:12px;color:var(--mute)}.trends b{display:block;font-size:14px;line-height:1.25}
 @media(max-width:899px){.dgrid>.card:last-child{order:-1}}
 .ring{width:170px;height:170px;margin:6px auto 10px;border-radius:50%;border:5px solid var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:0 0 22px rgba(255,255,255,.08)}
@@ -81,24 +81,26 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   <div id="tvBox" style="height:520px" hidden></div>
   <div id="rcBox"><div class="fig" id="chartBox" aria-label="Live BTC price chart"></div>
   <div class="chips" style="margin:4px 0"><button type="button" id="rv">Reset chart view</button><button type="button" id="rl">Jump to now</button></div></div>
-  <div id="logs"></div>
-  <div id="dist" style="margin:8px 0 0;font:800 26px/1.2 Inter,sans-serif;text-align:center">–</div>
-  <h3 style="margin-top:12px">Bitcoin trends<small>% change, Coinbase</small></h3>
-  <div class="trends" id="trends"></div>
+  <div class="sec"><div id="dist" style="font:800 26px/1.2 Inter,sans-serif;text-align:center">–</div></div>
+  <div class="sec"><h3>Bitcoin trends<small>% change, Coinbase</small></h3>
+  <div class="trends" id="trends"></div></div>
 </div>
-<div class="card"><h3 style="text-align:center">END PREDICTION</h3>
+<div class="card"><div class="sec" style="margin-top:0"><h3 style="text-align:center">End prediction</h3>
   <div id="ep" style="text-align:center;margin:2px 0 12px"><b id="epTx" style="font:900 46px/1.05 Inter,sans-serif;letter-spacing:-.01em">–</b><div style="height:8px;border-radius:4px;background:var(--rule);margin:6px 0"><div id="epBar" style="height:8px;border-radius:4px;width:50%;background:var(--mute)"></div></div><div id="epMk" style="font-size:14px;font-weight:700"></div><small id="epSub" class="note" style="display:block"></small></div>
+  </div><div class="sec"><h3 style="text-align:center">The call<small>this round</small></h3>
   <div class="ring" id="ring"><b id="ringTx">WAIT</b><small id="ringSub">loading</small></div>
   <div id="act" style="margin:8px 0;padding:14px;border-radius:8px;font:700 17px/1.35 Inter,sans-serif;text-align:center;background:var(--card)">NO TRADE</div>
   <div class="note" style="margin:0 0 8px;text-align:center"><label>My bankroll $<input id="bank" inputmode="decimal" size="5" style="width:5em"></label> <span id="stake"></span></div>
   <div id="soldRow" hidden style="margin:0 0 8px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap"><button type="button" class="main" id="soldBtn">I sold</button><label>at <input id="soldPx" inputmode="numeric" size="3" style="width:4em">¢ per share</label></div>
-  <div class="quotes"><div>Polymarket UP buy quote <span id="qSrc" style="font-size:11px"></span><b id="qUp" style="color:var(--teal)">–</b></div><div>Polymarket DOWN buy quote<b id="qDn" style="color:var(--bad)">–</b></div></div>
-  <h3 style="text-align:center;margin-top:12px">REVERSAL MONITOR<small>setups firing now</small></h3>
+  </div><div class="sec"><h3 style="text-align:center">Polymarket prices</h3>
+  <div class="quotes" style="margin:0"><div>Polymarket UP buy quote <span id="qSrc" style="font-size:11px"></span><b id="qUp" style="color:var(--teal)">–</b></div><div>Polymarket DOWN buy quote<b id="qDn" style="color:var(--bad)">–</b></div></div>
+  </div><div class="sec"><h3 style="text-align:center">Reversal monitor<small>setups firing now</small></h3>
   <div class="rev"><div>UP<b id="revUp">NO SETUP</b><span id="revUpN"></span></div><div>DOWN<b id="revDn">NO SETUP</b><span id="revDnN"></span></div></div>
-  <h3 style="text-align:center;margin-top:12px">SCALP WATCH<small>quick in-and-out</small></h3>
-  <div id="scalp" style="border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:14px;background:#2e3036;color:#c9cbd1">Watching…</div>
+  </div><div class="sec"><h3 style="text-align:center">Scalp watch<small>quick in-and-out</small></h3>
+  <div id="scalp" style="border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:14px;background:#2e3036;color:#c9cbd1">Watching…</div></div>
 </div>
 </div>
+<div class="card" style="margin-top:12px"><h3>My logs<small>what the page called and how it turned out</small></h3><div id="logs" style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))"></div></div>
 </div>
 <div class="band">
 <h1>Details: is this price fair?</h1>
@@ -137,7 +139,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 49 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 50 (chart with zoom, hover prices and arrows).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -635,10 +637,10 @@ $('tabTV').onclick=()=>tab(true);$('tabRC').onclick=()=>tab(false);setTimeout(()
 const LOGS={cl:{key:'btccallsh',title:'Graded calls log',sub:'every B or C call this page makes, settled from Polymarket US',file:'btc-calls-log.json',what:'calls'},
   ep:{key:'btcpredsh',title:'End prediction log',sub:'one End prediction per round, taken a third of the way in, with how sure it was',file:'btc-end-predictions.json',what:'predictions'}};
 for(const [id,g] of Object.entries(LOGS)){try{g.a=JSON.parse(localStorage.getItem(g.key)||'[]')}catch(e){g.a=[]}
-  $('logs').insertAdjacentHTML('beforeend',`<h3 style="margin-top:14px">${g.title}<small>${g.sub}</small></h3><div id="${id}Stats" class="tiles" style="margin:6px 0 8px"></div><div id="${id}Split" class="note"></div>
+  $('logs').insertAdjacentHTML('beforeend',`<div class="sec" style="margin:0"><h3>${g.title}<small>${g.sub}</small></h3><div id="${id}Stats" class="tiles" style="margin:6px 0 8px"></div><div id="${id}Split" class="note"></div>
   <svg id="${id}Chart" viewBox="0 0 600 160" preserveAspectRatio="none" style="width:100%;height:160px;background:var(--card);border:1px solid var(--rule);border-radius:8px" role="img" aria-label="${g.title}: paper profit over time"></svg>
   <div id="${id}Bands" class="chips" style="margin:8px 0"></div><div style="overflow-x:auto"><table id="${id}Tab" class="logtab" style="width:100%;font-size:12px"></table></div>
-  <div class="chips" style="margin:4px 0"><button type="button" id="${id}X">Export ${g.what}</button><button type="button" id="${id}Clr">Clear ${g.what}</button></div>`);
+  <div class="chips" style="margin:4px 0"><button type="button" id="${id}X">Export ${g.what}</button><button type="button" id="${id}Clr">Clear ${g.what}</button></div></div>`);
   $(id+'X').onclick=()=>{const blob=new Blob([JSON.stringify({v:1,[g.what]:g.a})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=g.file;document.body.append(a);a.click();a.remove()};
   $(id+'Clr').onclick=()=>{const b=$(id+'Clr');if(b.dataset.sure){g.a=[];logSave(id);b.textContent='Clear '+g.what;delete b.dataset.sure}else{b.dataset.sure=1;b.textContent='Tap again to clear all '+g.what}}}
 let WAITS=[];try{WAITS=JSON.parse(localStorage.getItem('btcwaitsh')||'[]')}catch(e){}
