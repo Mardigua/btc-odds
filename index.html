@@ -87,7 +87,8 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   <div class="chips" style="margin:0 0 6px"><button type="button" id="tabTV">Full TradingView</button><button type="button" id="tabRC">Round chart (price to beat)</button></div>
   <div id="tvBox" style="height:440px" hidden></div>
   <div id="rcBox"><div class="fig" id="chartBox" aria-label="Live BTC price chart"></div>
-  <div class="chips" style="margin:4px 0"><button type="button" id="rv">Reset chart view</button><button type="button" id="rl">Jump to now</button></div></div>
+  <div class="chips" style="margin:4px 0"><button type="button" id="rv">Reset chart view</button><button type="button" id="rl">Jump to now</button></div>
+  <p class="note" id="patNote" style="margin:0 0 6px">Looking for chart patterns…</p></div>
   <div class="sec" style="padding:6px 10px"><div id="dist" style="font:800 20px/1.2 Inter,sans-serif;text-align:center">–</div></div>
   <div class="sec"><h3>Bitcoin trends<small>% change, Coinbase</small></h3>
   <div class="trends" id="trends"></div></div>
@@ -98,6 +99,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
 <div class="sec" style="margin:0"><h3 style="text-align:center">Reversal monitor<small>setups firing now</small></h3>
   <div class="rev"><div>UP<b id="revUp">NO SETUP</b><span id="revUpN"></span></div><div>DOWN<b id="revDn">NO SETUP</b><span id="revDnN"></span></div></div>
 </div></div>
+<div class="sec" id="depthSec"><h3>Order book depth<small>Polymarket US, Up shares</small></h3><div id="depth"></div><p class="note" id="depthNote" style="margin:4px 0 0">Waiting for the order book…</p></div>
 <div class="sec"><h3>Limit order<small>check a price before you place it in the Polymarket US app</small></h3>
   <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end">
     <label class="note">Side<br><select id="loSide" style="min-height:40px"><option>Up</option><option>Down</option></select></label>
@@ -161,7 +163,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal);font-weight:600
   </details>
   <p class="note" id="err" role="status"></p>
   <div class="chips"><button type="button" id="usDiag">Copy Polymarket US check</button></div><p class="note" id="usMsg">Tries to read the exact price to beat from Polymarket US. If the tile doesn't say "Polymarket US", tap this and paste the result to Claude.</p>
-  <p class="note">Page version 62 (chart with zoom, hover prices and arrows).</p>
+  <p class="note">Page version 63 (chart labels patterns like double top with their tested numbers, order book depth chart).</p>
 </div>
 <div class="res" aria-live="polite">
   <div class="note">Fair chance Up wins</div>
@@ -441,7 +443,7 @@ if(LC){const cs=getComputedStyle(document.body);
   CH.subscribeCrosshairMove(pr=>{const tip=$('tip');if(!pr.time||!pr.point){tip.hidden=true;return}
     const c=pr.seriesData.get(CH.cs),k=pr.seriesData.get(CH.tk),v=k?k.value:c?c.close:null;if(v==null){tip.hidden=true;return}
     const f=x=>x?'$'+x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'–',K=num($('o_tg').value)??tgNow()[0];
-    const mk=CH.marks.find(m=>m.time===pr.time);
+    const mk=CH.marks.concat(CH.pmarks||[]).find(m=>m.time===pr.time);
     tip.hidden=false;tip.textContent=[new Date((pr.time-TZ)*1e3).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'}),
       'BTC '+f(v)+(c&&!k?` (open ${f(c.open)}, high ${f(c.high)}, low ${f(c.low)})`:''),
       'To beat '+f(K)+(K?` (${v>=K?'+':'−'}$${Math.abs(v-K).toFixed(2)})`:''),'Resistance '+f(L.res),'Support '+f(L.sup)].concat(mk?[mk.info]:[]).join(' · ')});
@@ -463,6 +465,76 @@ function turnMarks(c){const out=[],lr=c.map((r,i)=>i?Math.log(r[4]/c[i-1][4]):0)
     else if(st===1&&pst!==1)k='tu';else if(st===-1&&pst!==-1)k='td';
     if(k){const [d,hr,why]=TURN[k];out.push({time:t,k,position:d==='Up'?'belowBar':'aboveBar',color:d==='Up'?UP:DN,shape:d==='Up'?'arrowUp':'arrowDown',text:hr.toFixed(0)+'%',info:`${why}. Went ${d} next ${hr}% of the time.`})}}
   return out}
+// Chart patterns (lesson 04): same zigzag and rules as btc-backtest/patterns.py + sheet_patterns.py, on closed 1-minute candles.
+// PATS numbers = 30 days of Polymarket US rounds for this page's round length (live/patdata.py). Grey = C (no edge); coloured = earned B.
+const PTF=({btcbook:'15m',btcbook5:'5m',btcbookh:'1h'})['btcbook'];
+const PATS={"dtop":["Double top (neckline break)","D","Dbl top",{"15m":[71,80,13,-25,68,-33,""],"5m":[86,66,29,-18,77,0,""],"1h":[67,87,5,-19,66,-44,""]}],"dbot":["Double bottom (neckline break)","U","Dbl bottom",{"15m":[69,65,23,-32,66,-13,""],"5m":[95,62,39,-3,78,8,"F"],"1h":[63,70,6,-16,64,24,"F"]}],"hs":["Head and shoulders (neckline break)","D","H&S",{"15m":[53,74,14,14,49,-30,""],"5m":[62,63,22,-4,50,-6,""],"1h":[44,73,4,-32,42,-24,""]}],"ihs":["Inverse head and shoulders (neckline break)","U","Inv H&S",{"15m":[49,69,12,-36,47,1,""],"5m":[59,68,20,-32,50,-20,""],"1h":[45,76,8,-7,41,-35,""]}],"ttop":["Triple top (support break)","D","Triple top",{"15m":[8,88,0,null,8,-26,""],"5m":[9,78,2,-100,9,-31,""],"1h":[8,100,0,null,8,-100,""]}],"tbot":["Triple bottom (resistance break)","U","Triple bottom",{"15m":[13,85,3,33,11,-100,""],"5m":[23,56,10,16,17,38,""],"1h":[12,50,2,28,12,71,""]}],"cup":["Cup and handle breakout","U","Cup",{"15m":[4,75,1,-100,6,39,""],"5m":[6,67,2,170,4,79,""],"1h":[4,100,1,124,4,-100,""]}],"icup":["Inverted cup and handle breakdown","D","Inv cup",{"15m":[6,67,3,-18,5,-12,""],"5m":[3,67,1,110,3,4,""],"1h":[3,67,1,146,2,132,""]}],"atu":["Ascending triangle breakout","U","Asc tri up",{"15m":[14,71,2,-100,16,33,""],"5m":[18,72,4,95,14,7,""],"1h":[13,69,2,18,13,32,""]}],"atd":["Ascending triangle breakdown","D","Asc tri down",{"15m":[9,78,2,-100,7,-100,""],"5m":[9,67,4,-23,6,-30,""],"1h":[8,100,0,null,8,-100,""]}],"dtd":["Descending triangle breakdown","D","Desc tri down",{"15m":[28,71,7,16,27,-20,""],"5m":[36,75,10,42,32,-42,""],"1h":[21,76,5,28,21,-8,""]}],"dtu":["Descending triangle breakout","U","Desc tri up",{"15m":[13,92,3,64,14,-66,""],"5m":[15,73,3,-100,13,-60,""],"1h":[10,80,1,-100,9,-40,""]}],"stu":["Symmetrical triangle breakout up","U","Sym tri up",{"15m":[17,76,4,43,16,-52,""],"5m":[24,58,12,15,19,9,""],"1h":[13,62,3,-100,13,46,""]}],"std":["Symmetrical triangle breakdown","D","Sym tri down",{"15m":[9,78,3,-18,9,-100,""],"5m":[14,79,6,146,12,-100,""],"1h":[8,88,0,null,8,-18,""]}],"rw":["Rising wedge breakdown","D","Rising wedge",{"15m":[20,55,5,-100,19,30,""],"5m":[27,67,9,-42,21,-38,""],"1h":[19,84,2,0,18,-54,""]}],"fw":["Falling wedge breakout","U","Falling wedge",{"15m":[14,71,2,52,13,-9,""],"5m":[18,83,4,6,16,-100,""],"1h":[14,79,2,-100,15,0,""]}],"bflag":["Bull flag breakout","U","Bull flag",{"15m":[4,25,0,null,4,141,""],"5m":[2,100,0,null,3,-100,""],"1h":[5,100,0,null,5,-100,""]}],"bpen":["Bull pennant breakout","U","Bull pennant",{"15m":[0,null,0,null,0,null,""],"5m":[0,null,0,null,0,null,""],"1h":[0,null,0,null,0,null,""]}],"rflag":["Bear flag breakdown","D","Bear flag",{"15m":[7,86,0,null,7,-35,""],"5m":[4,100,0,null,4,-100,""],"1h":[8,88,0,null,8,-42,""]}],"rpen":["Bear pennant breakdown","D","Bear pennant",{"15m":[4,75,0,null,4,10,""],"5m":[2,100,0,null,2,-100,""],"1h":[6,100,0,null,6,-100,""]}],"bart":["Bart Simpson: flat top after pump","D","Bart",{"15m":[4,50,2,-100,2,-100,""],"5m":[5,40,4,-16,1,-100,""],"1h":[5,40,4,17,1,-100,""]}],"bartd":["Bart Simpson: drop out of the flat top","D","Bart drop",{"15m":[0,null,0,null,0,null,""],"5m":[0,null,0,null,0,null,""],"1h":[0,null,0,null,0,null,""]}],"ibart":["Inverse Bart: flat bottom after dump","U","Inv Bart",{"15m":[7,86,0,null,7,-50,""],"5m":[4,75,0,null,4,69,""],"1h":[10,0,9,-100,1,140,""]}],"ibartp":["Inverse Bart: pop out of the flat bottom","U","Inv Bart pop",{"15m":[2,50,0,null,2,131,""],"5m":[1,100,0,null,1,-100,""],"1h":[2,0,1,-100,1,190,""]}],"rectd":["Tops rectangle breakdown","D","Rect down",{"15m":[6,83,1,124,6,4,""],"5m":[9,44,4,7,8,157,""],"1h":[7,86,1,-100,7,-38,""]}],"rectu":["Bottoms rectangle breakout","U","Rect up",{"15m":[4,50,1,-100,3,97,""],"5m":[4,50,2,-100,2,-100,""],"1h":[4,50,0,null,4,138,""]}],"3dp":["3 descending peaks (support break)","D","3 lower peaks",{"15m":[65,63,25,-15,56,-18,""],"5m":[78,63,30,-9,61,-4,""],"1h":[49,69,8,60,50,15,"F"]}],"3rt":["3 rising troughs (resistance break)","U","3 higher lows",{"15m":[39,67,14,-29,37,-13,""],"5m":[51,59,23,-17,41,16,""],"1h":[28,68,5,-18,28,13,""]}],"mmd":["Measured move down (2nd leg)","D","Measured move dn",{"15m":[155,66,55,-12,141,-8,""],"5m":[204,61,79,-20,157,12,"F"],"1h":[114,75,19,-12,115,-20,""]}],"mmu":["Measured move up (2nd leg)","U","Measured move up",{"15m":[86,66,26,-20,76,4,""],"5m":[102,57,46,-53,78,10,"F"],"1h":[66,68,11,-38,62,7,""]}],"diat":["Diamond top (breakdown)","D","Diamond top",{"15m":[0,null,0,null,0,null,""],"5m":[0,null,0,null,0,null,""],"1h":[0,null,0,null,0,null,""]}],"diab":["Diamond bottom (breakout)","U","Diamond bottom",{"15m":[0,null,0,null,0,null,""],"5m":[0,null,0,null,0,null,""],"1h":[0,null,0,null,0,null,""]}],"scd":["Descending scallop (break below rim)","D","Scallop down",{"15m":[16,69,4,-30,14,-36,""],"5m":[11,27,7,-100,5,107,""],"1h":[17,65,1,-100,16,12,""]}],"scu":["Ascending scallop (break above rim)","U","Scallop up",{"15m":[13,85,2,146,15,-24,""],"5m":[12,50,4,-100,8,37,""],"1h":[16,50,4,-100,14,38,""]}]};
+function patScan(c){const n=c.length,l=c.map(r=>r[1]),h=c.map(r=>r[2]),cl=c.map(r=>r[4]),out=[],mx=a=>Math.max(...a),mn=a=>Math.min(...a);
+  const lr=cl.map((v,i)=>i?Math.log(v/cl[i-1]):0),sdv=cl.map((v,i)=>{if(i<60)return NaN;const w=lr.slice(i-59,i+1),m=w.reduce((a,b)=>a+b,0)/60;return Math.sqrt(w.reduce((a,b)=>a+(b-m)**2,0)/59)*Math.sqrt(15.0)});
+  const put=(k,i)=>out.push([i,k]),fresh=(i,v,below)=>{const w=cl.slice(Math.max(0,i-5),i);return w.length>0&&(below?cl[i]<v&&mx(w)>=v:cl[i]>v&&mn(w)<=v)};
+  const piv=[];let d=1,ext=cl[0],ei=0;
+  for(let i=0;i<n;i++){const x=cl[i],s=sdv[i];if(isNaN(s)){ext=x;ei=i;continue}
+    if(d===1&&x>ext||d===-1&&x<ext){ext=x;ei=i}
+    if(d===1&&x<ext*(1-1.5*s)){piv.push(['H',ei,ext]);d=-1;ext=x;ei=i}else if(d===-1&&x>ext*(1+1.5*s)){piv.push(['L',ei,ext]);d=1;ext=x;ei=i}
+    if(i>30){const a=cl[i-8],w=cl.slice(i-18,i-8),lo=mn(w),hi=mx(w),fh=mx(h.slice(i-7,i+1)),fl=mn(l.slice(i-7,i+1)),pf=cl[i-1],ph=mx(h.slice(i-8,i)),pl=mn(l.slice(i-8,i)),pu=a-lo,du=hi-a,P3=3*s*a;
+      if(pu>=P3&&fh-fl<=.4*pu&&fl>=lo+.6*pu)put('bart',i);if(pu>=P3&&ph-pl<=.4*pu&&x<pl&&pf>=pl)put('bartd',i);
+      if(du>=P3&&fh-fl<=.4*du&&fh<=hi-.6*du)put('ibart',i);if(du>=P3&&ph-pl<=.4*du&&x>ph&&pf<=ph)put('ibartp',i)}
+    if(i>40){const rg=(j)=>h.slice(j+1,i).map((v,q)=>v-l[j+1+q]),pen=r=>{const k=r.length>>1;return k>0&&mx(r.slice(k))<mx(r.slice(0,k))};
+      let w=h.slice(i-20,i-2),j=i-20+w.indexOf(mx(w));const top=h[j],pole=top-mn(l.slice(j-10,j)),fl_=l.slice(j+1,i);
+      if(pole>=3*s*top&&fl_.length>=2&&mn(fl_)>=top-.5*pole&&mx(h.slice(j+1,i))<=top&&x>top&&cl[i-1]<=top){put('bflag',i);if(pen(rg(j)))put('bpen',i)}
+      w=l.slice(i-20,i-2);j=i-20+w.indexOf(mn(w));const bot=l[j],pole2=mx(h.slice(j-10,j))-bot,fh_=h.slice(j+1,i);
+      if(pole2>=3*s*bot&&fh_.length>=2&&mx(fh_)<=bot+.5*pole2&&mn(l.slice(j+1,i))>=bot&&x<bot&&cl[i-1]>=bot){put('rflag',i);if(pen(rg(j)))put('rpen',i)}}
+    if(i>=61){const y=cl.slice(i-30,i),y0=y[0];let S=[0,0,0,0,0],T=[0,0,0];for(let q=0;q<30;q++){const yy=y[q]-y0;for(let p=0;p<5;p++)S[p]+=q**p;for(let p=0;p<3;p++)T[p]+=yy*q**p}
+      const det=(m)=>m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
+      const M=[[S[4],S[3],S[2]],[S[3],S[2],S[1]],[S[2],S[1],S[0]]],D0=det(M),col=k=>det(M.map((r,q)=>r.map((v,p)=>p===k?T[2-q]:v)))/D0,A=col(0),B=col(1),C0=col(2);
+      let se=0,st=0;const ym=y.reduce((a,b)=>a+b,0)/30;y.forEach((v,q)=>{se+=(v-y0-(A*q*q+B*q+C0))**2;st+=(v-ym)**2});
+      const r2=1-se/Math.max(st,1e-12),vx=A?-B/(2*A):-1;
+      if(r2>=.8&&vx>=10&&vx<=20&&mx(y)-mn(y)>=2*s*x){if(A<0&&fresh(i,y0,true))put('scd',i);if(A>0&&fresh(i,y0,false))put('scu',i)}}
+    if(piv.length<5||i-piv.at(-1)[1]>90)continue;
+    {const P=piv.slice(-5),kd=P.map(p=>p[0]).join(''),v=P.map(p=>p[2]),ti=P.map(p=>p[1]),[a,b,cc,dd,e]=v;
+      if(kd.endsWith('HLH')){const ht=Math.min(v[2],v[4])-v[3];if(Math.abs(v[2]-v[4])<=.3*ht&&fresh(i,v[3],true))put('dtop',i);
+        if(cc>Math.max(a,e)&&Math.abs(a-e)<=.35*(cc-Math.min(b,dd))&&fresh(i,b+(dd-b)*(i-ti[1])/Math.max(1,ti[3]-ti[1]),true))put('hs',i);
+        if(Math.max(a,cc,e)-Math.min(a,cc,e)<=.3*((a+cc+e)/3-Math.min(b,dd))&&fresh(i,Math.min(b,dd),true))put('ttop',i)}
+      if(kd.endsWith('LHL')){const ht=v[3]-Math.max(v[2],v[4]);if(Math.abs(v[2]-v[4])<=.3*ht&&fresh(i,v[3],false))put('dbot',i);
+        if(cc<Math.min(a,e)&&Math.abs(a-e)<=.35*(Math.max(b,dd)-cc)&&fresh(i,b+(dd-b)*(i-ti[1])/Math.max(1,ti[3]-ti[1]),false))put('ihs',i);
+        if(Math.max(a,cc,e)-Math.min(a,cc,e)<=.3*(Math.max(b,dd)-(a+cc+e)/3)&&fresh(i,Math.max(b,dd),false))put('tbot',i)}
+      if(kd.endsWith('HLHL')){const dep=Math.min(b,dd)-cc;if(Math.abs(b-dd)<=.15*dep&&dd-e<=.5*dep&&ti[3]-ti[1]>=2*(i-ti[3])&&fresh(i,Math.max(b,dd),false))put('cup',i)}
+      if(kd.endsWith('LHLH')){const dep=cc-Math.max(b,dd);if(Math.abs(b-dd)<=.15*dep&&e-dd<=.5*dep&&ti[3]-ti[1]>=2*(i-ti[3])&&fresh(i,Math.min(b,dd),true))put('icup',i)}
+      const H=P.filter(p=>p[0]==='H').slice(-2),Lw=P.filter(p=>p[0]==='L').slice(-2);
+      if(H.length===2&&Lw.length===2){const Ha=H[0][2],Hb=H[1][2],La=Lw[0][2],Lb=Lw[1][2],hg=Math.max(Ha,Hb)-Math.min(La,Lb),dH=(Hb-Ha)/hg,dL=(Lb-La)/hg,ub=fresh(i,Math.max(Ha,Hb),false),db=fresh(i,Math.min(La,Lb),true);
+        if(Math.abs(dH)<=.15&&dL>=.25){if(ub)put('atu',i);if(db)put('atd',i)}
+        if(Math.abs(dL)<=.15&&dH<=-.25){if(db)put('dtd',i);if(ub)put('dtu',i)}
+        if(dH<=-.15&&dL>=.15){if(ub)put('stu',i);if(db)put('std',i)}
+        if(dH>=.1&&dL>dH&&fresh(i,Lb,true))put('rw',i);if(dL<=-.1&&dH<dL&&fresh(i,Hb,false))put('fw',i)}}
+    if(piv.length<6)continue;
+    {const P=piv.slice(-6),kd=P.map(p=>p[0]).join(''),v=P.map(p=>p[2]);
+      if(kd.endsWith('HLHL')||kd.endsWith('LHLH')){const q=P.slice(-4),H=q.filter(p=>p[0]==='H').map(p=>p[2]),Lw=q.filter(p=>p[0]==='L').map(p=>p[2]),hg=mx(H)-mn(Lw);
+        if(Math.abs(H[0]-H[1])<=.15*hg&&Math.abs(Lw[0]-Lw[1])<=.15*hg){if(fresh(i,mn(Lw),true))put('rectd',i);if(fresh(i,mx(H),false))put('rectu',i)}}
+      const [,p1,p2,p3,p4,p5]=v;
+      if(kd.endsWith('HLHLH')){const hg=p1-Math.min(p2,p4);if(p1-p3>=.1*hg&&p3-p5>=.1*hg&&fresh(i,Math.min(p2,p4),true))put('3dp',i)}
+      if(kd.endsWith('LHLHL')){const hg=Math.max(p2,p4)-p1;if(p3-p1>=.1*hg&&p5-p3>=.1*hg&&fresh(i,Math.max(p2,p4),false))put('3rt',i)}
+      if(kd.endsWith('HLH')){const r=(p5-p4)/(p3-p4);if(r>=.3&&r<=.7&&fresh(i,p4,true))put('mmd',i)}
+      if(kd.endsWith('LHL')){const r=(p4-p5)/(p4-p3);if(r>=.3&&r<=.7&&fresh(i,p4,false))put('mmu',i)}
+      const H=P.filter(p=>p[0]==='H').map(p=>p[2]),Lw=P.filter(p=>p[0]==='L').map(p=>p[2]);
+      if(H.length===3&&Lw.length===3&&H[1]>Math.max(H[0],H[2])&&Lw[1]<Math.min(Lw[0],Lw[2])){if(P[5][0]==='L'&&fresh(i,Lw[2],true))put('diat',i);if(P[5][0]==='H'&&fresh(i,H[2],false))put('diab',i)}}}
+  return out}
+function patInfo(k){const [name,tb,short,T]=PATS[k],[n,won,tn,tr,fn,fr,g]=T[PTF],side=tb==='U'?'Up':'Down',op=tb==='U'?'Down':'Up',pc=v=>v==null?'–':(v>=0?'+':'')+v+'%';
+  const bet=g==='T'?side:g==='F'?op:null;
+  return {short,bet,name,side,txt:`${name}. Textbook says ${side}. On 30 days of Polymarket US rounds like this one, ${side} won ${won==null?'–':won+'%'} of ${n} rounds after it, but at the price you could buy it (3-50¢) betting ${side} made ${pc(tr)} per $ (${tn} bets) and betting against it (${op}) made ${pc(fr)} (${fn} bets). ${Math.min(tn,fn)<30?'Under 30 bets is too few to trust. ':''}${bet?`Grade B: bet ${bet}, 1 share. New and unproven live.`:'Grade C: no edge, just learn to spot it.'}`}}
+function patMarks(c){const last={};return patScan(c.slice(0,-1)).filter(([i,k])=>{const ok=!(last[k]>=i-5);last[k]=i;return ok}).map(([i,k])=>{const p=patInfo(k),col=p.bet?(p.bet==='Up'?UP:DN):'#8a8f98';
+  return {time:c[i][0],k:'pat',position:p.side==='Up'?'belowBar':'aboveBar',color:col,shape:p.bet?(p.bet==='Up'?'arrowUp':'arrowDown'):'circle',text:p.short+(p.bet?' B '+p.bet:''),info:p.txt}})}
+// Depth chart: cumulative Up shares waiting at each price in the Polymarket US book (top 5 levels from the recorder).
+function drawDepth(bids,asks){const e=$('depth');if(!e)return;const B=bids.filter(x=>x[0]!=null&&x[1]>0),A=asks.filter(x=>x[0]!=null&&x[1]>0);
+  if(!B.length||!A.length){e.innerHTML='';$('depthNote').textContent='Order book not readable right now.';return}
+  let cb=0,ca=0;const bc=B.map(([p,q])=>[p,cb+=q]),ac=A.map(([p,q])=>[p,ca+=q]),lo=Math.min(...B.map(x=>x[0])),hi=Math.max(...A.map(x=>x[0])),top=Math.max(cb,ca),W=300,H=110,
+    X=p=>8+(W-16)*(hi>lo?(p-lo)/(hi-lo):.5),Y=q=>H-18-(H-30)*q/top,step=(pts,dir)=>{let d=`M${X(pts[0][0])},${H-18}`;for(const [p,q] of pts)d+=`H${X(p)}V${Y(q)}`;return d+`H${dir<0?8:W-8}V${H-18}Z`},
+    mid=(B[0][0]+A[0][0])/2,ct=v=>Math.round(v*100)+'¢';
+  e.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:420px;display:block;margin:0 auto" role="img" aria-label="Depth chart">
+    <path d="${step(bc,-1)}" fill="rgba(34,197,94,.25)" stroke="${UP}"/><path d="${step(ac,1)}" fill="rgba(239,68,68,.25)" stroke="${DN}"/>
+    <line x1="${X(mid)}" x2="${X(mid)}" y1="6" y2="${H-18}" stroke="#d4b26a" stroke-dasharray="3 3"/>
+    <text x="8" y="${H-4}" font-size="10" fill="currentColor">${ct(lo)}</text><text x="${W-8}" y="${H-4}" font-size="10" fill="currentColor" text-anchor="end">${ct(hi)}</text>
+    <text x="${X(mid)}" y="${H-4}" font-size="10" fill="#d4b26a" text-anchor="middle">mid ${ct(mid)}</text></svg>`;
+  $('depthNote').textContent=`Green = Up shares people want to buy (bids, best ${ct(B[0][0])}), red = Up shares for sale (asks, best ${ct(A[0][0])}). Top 5 price levels: ${Math.round(cb)} wanted, ${Math.round(ca)} offered. A thick wall slows the price there. Whether a lopsided book predicts the winner is not tested yet (your recordings will tell).`}
 if(CH){$('rv').addEventListener('click',()=>CH.timeScale().fitContent());$('rl').addEventListener('click',()=>CH.timeScale().scrollToRealTime())}
 function setLine(k,v,title,color,style){if(!CH)return;
   if(!v){if(CH.pl[k]){CH.cs.removePriceLine(CH.pl[k]);delete CH.pl[k]}return}
@@ -473,9 +545,12 @@ function feedCandles(){if(!CH||!L.c)return;const d=L.c.map(r=>({time:r[0]+TZ,ope
   CH.cs.setData(d);if(vr)try{ts.setVisibleRange(vr)}catch(e){}CH.loaded=true;CH.lastC=d.at(-1).time;
   CH.marks=(typeof turnMarks==='function'?turnMarks(L.c):[]).map(m=>({...m,time:m.time+TZ}));
   const rs=d.some(x=>x.time===L.start+TZ)?[{time:L.start+TZ,position:'aboveBar',color:CH.ink,shape:'square',text:'round',info:'Round start'}]:[];
-  CH.cs.setMarkers(CH.marks.concat(rs).sort((x,y)=>x.time-y.time));
+  CH.pmarks=(typeof patMarks==='function'?patMarks(L.c):[]).map(m=>({...m,time:m.time+TZ}));patNote();
+  CH.cs.setMarkers(CH.marks.concat(CH.pmarks,rs).sort((x,y)=>x.time-y.time));
   const lm=CH.marks.at(-1),ago=lm?Math.round((Date.now()/1e3-(lm.time-TZ))/60):null;
   $('lastSig').textContent=(lm&&lm.time-TZ>=L.start?'Signal this round: ':'No signal yet this round. ')+(lm?`Last arrow ${ago} min ago (${lm.info.split('.')[0].toLowerCase()}). `:'')+'Arrows come about 2 an hour on average, checked when each minute closes.'}
+function patNote(){const e=$('patNote');if(!e)return;const pm=CH.pmarks.at(-1),ago=pm?Math.round((Date.now()/1e3-(pm.time-TZ))/60):null;
+  e.innerHTML=pm&&ago<=30?`<b>Pattern spotted ${ago} min ago:</b> ${pm.info}`:'No chart pattern in the last 30 minutes. Grey dots mark patterns (double top, head and shoulders, triangles...) as they appear. Hover or tap one for its tested numbers.'}
 function liveTick(){if(!CH||!CH.loaded||!L.px)return;const now=Math.floor(Date.now()/1e3),t=now+TZ;
   if(t>(CH.lastT||0)){CH.tk.update({time:t,value:L.px});CH.lastT=t}
   const m=Math.floor(now/60)*60+TZ;if(m>=CH.lastC){const c=CH.live&&CH.live.time===m?CH.live:{time:m,open:L.px,high:L.px,low:L.px,close:L.px};
@@ -748,6 +823,7 @@ async function obTick(){const m=L.usMkt,now=Date.now()/1e3;if(!m||!L.start||now-
   try{const [j,bb]=await Promise.all([gj(U+'/book'),gj(U+'/bbo').catch(()=>null)]),d=j.marketData||j.book||j,bd=bb&&(bb.marketData||bb),bv=o=>o==null?null:+(typeof o==='object'?o.value:o);
     if(!OB.raw)OB.raw=JSON.stringify(j).slice(0,3000);if(bb&&!OB.rawBbo)OB.rawBbo=JSON.stringify(bb).slice(0,3000);
     const [S]=pxNow();OB.rows.push([+now.toFixed(1),L.start,Math.round(now-L.start),S?+S.toFixed(2):null,obLv(d.bids||d.bid),obLv(d.offers||d.asks||d.ask),bd?bv(bd.bestBid):null,bd?bv(bd.bestAsk):null,bd?(bd.lastPriceSample?.ts??bd.transactTime??bd.updateTime??bd.timestamp??null):null]);
+    if(m.longIsUp)drawDepth(OB.rows.at(-1)[4],OB.rows.at(-1)[5]);
     if(OB.rows.length>OBMAX)OB.rows.splice(0,OB.rows.length-OBMAX);if(OB.rows.length%15===1)try{localStorage.setItem('btcbook',JSON.stringify(OB))}catch(e){OB.rows.splice(0,1000)}
     $('obMsg').textContent=`${OB.rows.length} snapshots recorded (long side = ${m.longIsUp?'Up':'not confirmed Up'}).`}catch(e){$('obMsg').textContent='Order book not readable: '+e.message}}
 $('obX').onclick=()=>{const blob=new Blob([JSON.stringify({v:2,cols:['t','round','sec','btc','bids','asks','bbo_bid','bbo_ask','bbo_server_time'],...OB})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='btc-orderbook-15m.json';document.body.append(a);a.click();a.remove()};
