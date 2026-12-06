@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parlay · trades I follow</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#05070a;--box:#06090d;--panel:#090d12;--line:#1e2631;--ink:#e9edf2;--mute:#8b95a3;--accent:#22c55e;--up:#22c55e;--dn:#ef4444;--yel:#ffd23f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+.wrap{max-width:1200px;margin:0 auto;padding:20px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.head b{font:800 22px Inter,sans-serif;letter-spacing:.12em}.head span{font:700 12px Inter,sans-serif;letter-spacing:.08em;color:var(--mute)}.head a{color:var(--mute)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+h3{margin:0 0 10px;font:700 11px Inter,sans-serif;letter-spacing:.16em;color:var(--mute);text-transform:uppercase}
+button,input{font:inherit;color:var(--ink);background:var(--box);border:1px solid var(--line);border-radius:8px;min-height:36px;padding:4px 10px}button{cursor:pointer}button.main{background:var(--accent);color:#000;border-color:var(--accent);font-weight:700}
+.who{display:flex;flex-wrap:wrap;gap:10px}.acc{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--box)}.acc img{width:32px;height:32px;border-radius:50%;object-fit:cover}.acc small{display:block;color:var(--mute);font-size:11px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--mute);font-weight:600;font-size:12px}td.n,th.n{text-align:right}
+tr.new{animation:fl 2s 3}@keyframes fl{50%{background:#ffd23f22}}a{color:var(--ink)}.note{color:var(--mute);font-size:12px}
+html.lk body>*:not(#lock){display:none!important}#lock{display:none}html.lk #lock{display:grid}
+</style>
+<script>{const T=JSON.parse(localStorage.getItem('btcTheme')||'{}'),r=document.documentElement.style;for(const k of ['bg','box','panel','line','ink','accent','yel'])if(T[k])r.setProperty('--'+k,T[k]);if(T.up)r.setProperty('--up',T.up);if(T.dn)r.setProperty('--dn',T.dn)}</script>
+</head><body>
+<div id="lock" style="min-height:100vh;place-items:center;padding:20px"><form style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px;max-width:320px;width:100%;text-align:center">
+<h2 style="margin:0 0 12px;font:800 20px Inter,sans-serif">BTC Up / Down</h2><input type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required style="width:100%">
+<button type="submit" class="main" style="width:100%;margin-top:10px">Unlock</button><p class="note" style="margin:8px 0 0;min-height:1.4em" role="alert"></p></form></div>
+<script>// same casual lock as the BTC pages (not real security)
+(()=>{const H='eb16c2bde31e6fbee7cf01400668daf28400414ec74d3c2f4dd1bbe3c4a6720f',d=document.documentElement;if(localStorage.getItem('btcUnlock')===H)return;d.classList.add('lk');const l=document.getElementById('lock'),f=l.querySelector('form');
+  f.onsubmit=async e=>{e.preventDefault();const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('btc-odds:'+f.querySelector('input').value)),h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+    if(h===H){localStorage.setItem('btcUnlock',H);d.classList.remove('lk');l.remove()}else{f.querySelector('p').textContent='Wrong password.'}}})()</script>
+<div class="wrap">
+<div class="head"><b>PARLAY</b><span>TRADES I FOLLOW · <a href="./">15 min</a> · <a href="5m.html">5 min</a> · <a href="1h.html">1 hour</a></span></div>
+<div class="card"><h3>Accounts</h3><div class="who" id="who"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input id="addIn" placeholder="@username, profile link or 0x wallet" style="flex:1;min-width:240px"><button id="addB">Follow</button>
+  <button id="alertB" class="main">Turn on alerts</button><label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="beep" style="min-height:0;width:16px;height:16px"> Beep</label></div>
+  <p class="note" id="msg" style="margin:8px 0 0">Checks every 15 seconds while this tab is open. Public Polymarket.com activity only.</p></div>
+<div class="card"><h3>Latest trades</h3><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Market</th><th class="n">Price</th><th class="n">Shares</th><th class="n">$</th></tr></thead><tbody id="feed"><tr><td colspan="7" class="note">Loading…</td></tr></tbody></table>
+<p class="note" style="margin:8px 0 0">From Polymarket's public data feed (data-api.polymarket.com). Polymarket US accounts don't publish their trades, so they can't be followed here. Following someone's trades is not a tested edge.</p></div>
+</div>
+<script>
+const $=id=>document.getElementById(id),GAMMA='https://gamma-api.polymarket.com',DATA='https://data-api.polymarket.com';
+let W;try{W=JSON.parse(localStorage.getItem('btcParlay'))}catch(e){}if(!Array.isArray(W)||!W.length)W=[{h:'dbvega'},{h:'angelreese'}];
+const save=()=>localStorage.setItem('btcParlay',JSON.stringify(W)),A={},esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let seen=+localStorage.getItem('btcParlaySeen')||0;
+async function getJ(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
+function parse(x){x=x.trim();const w=x.match(/0x[a-fA-F0-9]{40}/);if(w)return {w:w[0].toLowerCase(),h:x.match(/@([\w.-]+)/)?.[1]||w[0].slice(0,8)};const m=x.match(/@([\w.-]+)/)||x.match(/^([\w.-]+)$/);return m?{h:m[1]}:null}
+async function resolve(a){if(a.w)return;const j=await getJ(`${GAMMA}/public-search?q=${encodeURIComponent(a.h)}&search_profiles=true&limit_per_type=10`),P=(j.profiles||[]).filter(p=>p.proxyWallet),lc=a.h.toLowerCase();
+  const p=P.find(p=>(p.name||'').toLowerCase()===lc)||P.find(p=>(p.pseudonym||'').toLowerCase()===lc);
+  if(p){a.w=p.proxyWallet.toLowerCase();a.name=p.name||p.pseudonym;a.img=p.profileImageOptimized||p.profileImage||'';a.exact=true}
+  else{a.miss=P.slice(0,3).map(p=>p.name||p.pseudonym).join(', ')}save()}
+function drawWho(){$('who').innerHTML=W.map((a,i)=>`<div class="acc">${a.img?`<img src="${esc(a.img)}" alt="">`:''}<div><b>@${esc(a.h)}</b><small>${a.w?`<a href="https://polymarket.com/profile/${a.w}" target="_blank" rel="noopener">${a.w.slice(0,6)}…${a.w.slice(-4)}</a>${A[a.w]?` · ${A[a.w].length} recent`:''}`:a.err?esc(a.err):a.miss!=null?`not found on Polymarket.com${a.miss?` (closest: ${esc(a.miss)})`:''}`:'looking up…'}</small></div><button data-i="${i}" aria-label="Stop following" style="min-height:26px;padding:0 8px">✕</button></div>`).join('')}
+$('who').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const a=W.splice(+b.dataset.i,1)[0];if(a&&a.w)delete A[a.w];save();drawWho();drawFeed()};
+$('addB').onclick=async()=>{const a=parse($('addIn').value);if(!a)return;$('addIn').value='';W.push(a);save();drawWho();await tick(true)};
+$('addIn').onkeydown=e=>{if(e.key==='Enter')$('addB').click()};
+$('alertB').onclick=async()=>{if(!('Notification' in window)){$('msg').textContent='This browser has no notifications; the beep still works.';return}const p=await Notification.requestPermission();$('alertB').textContent=p==='granted'?'Alerts on':'Alerts blocked';$('alertB').disabled=p==='granted'};
+if('Notification' in window&&Notification.permission==='granted'){$('alertB').textContent='Alerts on';$('alertB').disabled=true}
+$('beep').checked=localStorage.getItem('btcParlayBeep')==='1';$('beep').onchange=()=>localStorage.setItem('btcParlayBeep',$('beep').checked?'1':'0');
+function beep(){try{const c=new AudioContext(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=0.15;o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+0.25)}catch(e){}}
+const who=w=>{const a=W.find(a=>a.w===w);return a?'@'+a.h:w.slice(0,8)},act=t=>t.type==='TRADE'?(t.side||'TRADE'):t.type,
+  line=t=>`${who(t.w)} ${act(t)} ${t.outcome||''} ${t.price!=null?Math.round(t.price*100)+'¢':''} · ${t.title||''}`.replace(/\s+/g,' ');
+function drawFeed(){const all=Object.entries(A).flatMap(([w,l])=>l.map(t=>({...t,w}))).sort((x,y)=>y.timestamp-x.timestamp).slice(0,80),f=$('feed');
+  if(!all.length){f.innerHTML=`<tr><td colspan="7" class="note">${W.some(a=>a.w)?'No recent activity found.':'Waiting for accounts…'}</td></tr>`;return}
+  f.innerHTML=all.map(t=>{const c=t.side==='BUY'?'var(--up)':t.side==='SELL'?'var(--dn)':'var(--yel)',d=new Date(t.timestamp*1e3),url=t.eventSlug?`https://polymarket.com/event/${t.eventSlug}`:t.slug?`https://polymarket.com/market/${t.slug}`:'';
+    return `<tr class="${t._new?'new':''}"><td>${d.toLocaleDateString([],{month:'short',day:'numeric'})} ${d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</td><td>${esc(who(t.w))}</td>
+    <td style="color:${c};font-weight:800">${esc(act(t))}${t.outcome?` ${esc(t.outcome)}`:''}</td><td>${url?`<a href="${url}" target="_blank" rel="noopener">${esc(t.title||t.slug)}</a>`:esc(t.title||'')}</td>
+    <td class="n">${t.price!=null?Math.round(t.price*100)+'¢':'–'}</td><td class="n">${t.size!=null?(+t.size).toLocaleString(undefined,{maximumFractionDigits:2}):'–'}</td><td class="n">${t.usdcSize!=null?'$'+(+t.usdcSize).toLocaleString(undefined,{maximumFractionDigits:2}):'–'}</td></tr>`}).join('')}
+async function tick(quiet){let fresh=[];for(const a of W){try{if(!a.w&&(a.miss==null||Date.now()-(a.tried||0)>6e5)){a.tried=Date.now();await resolve(a)}if(!a.w)continue;a.err='';
+    const l=await getJ(`${DATA}/activity?user=${a.w}&limit=30`);if(!Array.isArray(l))continue;const old=A[a.w];
+    for(const t of l)if(old&&t.timestamp>seen&&!old.some(o=>o.transactionHash===t.transactionHash&&o.asset===t.asset&&o.timestamp===t.timestamp)){t._new=1;fresh.push({...t,w:a.w})}A[a.w]=l}
+  catch(e){a.err='Polymarket not answering ('+e.message+')'}}
+  const mx=Math.max(seen,...Object.values(A).flat().map(t=>t.timestamp||0));
+  if(fresh.length&&!quiet){if($('beep').checked)beep();if('Notification' in window&&Notification.permission==='granted')for(const t of fresh.slice(0,5))new Notification('Parlay: '+who(t.w)+' traded',{body:line(t),tag:t.transactionHash||String(t.timestamp)});document.title=`(${fresh.length}) Parlay · trades I follow`}
+  seen=mx;localStorage.setItem('btcParlaySeen',seen);drawWho();drawFeed();$('msg').textContent=`Checked ${new Date().toLocaleTimeString()}. Checks every 15 seconds while this tab is open. Public Polymarket.com activity only.`}
+addEventListener('focus',()=>document.title='Parlay · trades I follow');
+drawWho();tick(true);setInterval(()=>tick(false),15000);
+</script>
+</body></html>
