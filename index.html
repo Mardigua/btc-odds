@@ -950,9 +950,9 @@ function endPred(){const [S]=pxNow(),[K]=tgNow(),R=15*60,m=L.start?(L.start+R-Da
   for(const n of act){const g=GR[n];if(!g||/^Math|\(book\)|^Value gap/.test(n))continue;const sd=g[0]==='U'?1:-1;if(EP.B.includes(n))sb+=sd;else sc+=sd}
   const w=EP.w,x=w.bias+w.z*z+w.setB*sb+w.setC*sc+w.tr15*cp(Math.log(cl(0)/cl(15))/(L.sig*q))+w.tr60*cp(Math.log(cl(0)/cl(60))/(L.sig*Math.sqrt(60)));
   return 1/(1+Math.exp(-x))}
-// v97 End prediction grades (Martino's rules from the Dec 6 live log, 78 guesses, NOT past-tested; 15m only): first 3 min C; 90%+ B 'not worth it'; 70-90% B+; under 58% B-; else B; Up +1 step; Up and surer than Polymarket A.
+// v97 End prediction grades (Martino's rules from the Dec 6 live log, 78 guesses, NOT past-tested; 15m only): first 3 min C; 90%+ B 'not worth it'; 70-90% B+; under 58% C-; else B; Up +1 step; Up and surer than Polymarket A.
 function epGrade(up,pp,mk,eel){if(LATE!==4)return null;if(eel<900/5)return['C',''];if(up&&mk&&p2(up,mk,pp))return['A',''];
-  let g=pp>=0.9?'B':pp>=0.7?'B+':pp<0.58?'B-':'B';if(up)g=g==='B-'?'B':'B+';return[g,pp>=0.9?"Not worth it (unless you're greedy)":'']}
+  let g=pp>=0.9?'B':pp>=0.7?'B+':pp<0.58?'C-':'B';if(up&&g!=='C-')g='B+';return[g,pp>=0.9?"Not worth it (unless you're greedy)":'']}
 const p2=(up,mk,pp)=>pp>(up?mk:1-mk);
 function epGrShow(g){const e=$('epGr');if(!g){e.innerHTML='';return}const c=g[0]==='A'?'#22c55e':g[0]==='C'?'var(--mute)':'#4fb7bd';
   e.innerHTML=`<span style="display:inline-block;margin-left:8px;padding:1px 8px;border:1px solid ${c};border-radius:6px;color:${c};font:800 16px/1.4 Inter,sans-serif;vertical-align:middle">${g[0]}</span>`+(g[1]?`<div style="font:600 11px/1.3 Inter,sans-serif;color:#f0a500">${g[1]}</div>`:'')}
