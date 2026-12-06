@@ -995,7 +995,7 @@ function tab(tv){$('tvBox').hidden=!tv;$('rcBox').hidden=tv;$('tabTV').className
 $('tabTV').onclick=()=>tab(true);$('tabRC').onclick=()=>tab(false);setTimeout(()=>tab(localStorage.getItem('chartTab2')!=='rc'),0);
 // Call log: first Up/Down call each round, with the End prediction certainty; settled from Polymarket US (BRTI) after the round.
 // Two logs: graded setup calls, and one End prediction per round (taken a third of the way in; predict_minute.py: calibrated at every minute).
-const PAGEV=107;
+const PAGEV=108;
 const LOGS={cl:{key:'btccalls5',title:'Graded calls log',sub:'every B or C call this page makes, settled from Polymarket US',file:'btc-calls-log.json',what:'calls'},
   ep:{key:'btcpreds5',title:'End prediction log',sub:'up to two End predictions per round, each graded on its own: the first time it is over 80% sure before 12/15 of the round (riskier), and the one at 12/15',file:'btc-end-predictions.json',what:'predictions'},
   sl:{key:'btcscalps5',title:'Scalp log',sub:'quick trades, separate from calls: a win only if the sell price is reached in time',file:'btc-scalps.json',what:'scalps'}};
@@ -1298,7 +1298,7 @@ setInterval(()=>{const nowS=Date.now()/1e3;if(Date.now()-(L.bkAt||0)>=(L.bkGap||
 
 {const b=$('showSc'),set=v=>{$('scBox').style.display=v?'':'none'};b.checked=localStorage.getItem('btcScalp')==='1';set(b.checked);b.onchange=()=>{localStorage.setItem('btcScalp',b.checked?'1':'0');set(b.checked)}}
 // v106 Picture in Picture: canvas -> captureStream -> <video> -> PiP (iOS Safari has no Document PiP).
-{const btn=$('pipBtn'),vd=$('pipVid'),msg=$('pipMsg'),cv=document.createElement('canvas'),g=cv.getContext('2d');cv.width=640;cv.height=360;
+{const btn=$('pipBtn'),vd=$('pipVid'),msg=$('pipMsg'),cv=document.createElement('canvas'),g=cv.getContext('2d');cv.width=640;cv.height=480;
  vd.muted=true;vd.playsInline=true;vd.autoPictureInPicture=true;let tm=0;
  const pc=x=>Math.round(x*100)+'%',ms=x=>{x=Math.max(0,Math.round(x));return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')},
   col=c=>/^#|^rgb/.test(c)?c:'#c9cbd1',
@@ -1329,7 +1329,18 @@ setInterval(()=>{const nowS=Date.now()/1e3;if(Date.now()-(L.bkAt||0)>=(L.bkGap||
   else{g.font='800 28px Inter,sans-serif';g.fillStyle='#8f9299';g.fillText('No scalp right now',20,230)}
   // the call, one line
   const rt=$('ringTx').textContent,rs=$('ringSub').textContent;g.font='800 22px Inter,sans-serif';g.fillStyle=/BUY|UP|DOWN/.test(rt)&&!/C GRADE/.test(rs)?'#facc15':'#8f9299';
-  g.fillText(fit(`CALL: ${rt}${rs?' · '+rs:''}`,W-40),20,318)}
+  g.fillText(fit(`CALL: ${rt}${rs?' · '+rs:''}`,W-40),20,318);pipCandles(now,W)}
+ // last 6 closed 1-minute candles (Coinbase) + the one forming from live ticks, price-to-beat line dashed yellow
+ function pipCandles(now,W){const y0=352,H=118;g.fillStyle='#2e3036';g.fillRect(20,y0-12,W-40,2);g.font='700 16px Inter,sans-serif';g.fillStyle='#8f9299';g.textAlign='left';g.fillText('LAST 6 × 1-MIN CANDLES',20,y0);
+  const m0=Math.floor(now/60)*60,cl=(L.c||[]).filter(r=>r&&Number.isFinite(r[4])&&r[0]+60<=now).slice(-6).map(r=>({o:r[3],h:r[2],l:r[1],c:r[4]})),tk=(L.ticks||[]).filter(x=>x[0]>=m0).map(x=>x[1]);
+  const cs=tk.length?[...cl,{o:tk[0],h:Math.max(...tk),l:Math.min(...tk),c:tk.at(-1),live:1}]:cl;if(!cs.length){g.fillText('waiting for candles…',20,y0+30);return}
+  const [K]=tgNow(),hi=Math.max(...cs.map(c=>c.h),K||-1/0),lo=Math.min(...cs.map(c=>c.l),K||1/0),pad=(hi-lo)*0.08||1,top=y0+24,bot=y0+H-4,Y=v=>top+(hi+pad-v)/(hi-lo+2*pad)*(bot-top),x0=20,cw=(W-40-130)/7;
+  if(K){g.strokeStyle='#facc15';g.setLineDash([6,5]);g.lineWidth=1.5;g.beginPath();g.moveTo(x0,Y(K));g.lineTo(W-150,Y(K));g.stroke();g.setLineDash([]);g.font='700 15px Inter,sans-serif';g.fillStyle='#facc15';g.fillText('beat $'+Math.round(K).toLocaleString(),W-145,top)}
+  cs.forEach((c,i)=>{const x=x0+i*cw+cw/2,u=c.c>=c.o,co=col(u?UP:DN);g.strokeStyle=co;g.fillStyle=co;g.lineWidth=2;g.beginPath();g.moveTo(x,Y(c.h));g.lineTo(x,Y(c.l));g.stroke();
+   const b1=Y(Math.max(c.o,c.c)),b2=Math.max(Y(Math.min(c.o,c.c)),b1+2),bw=cw*0.6;if(c.live){g.strokeRect(x-bw/2,b1,bw,b2-b1)}else g.fillRect(x-bw/2,b1,bw,b2-b1)});
+  const lc=cs.at(-1).c;g.font='800 20px Inter,sans-serif';g.fillStyle=K?col(lc>=K?UP:DN):'#e6e7ea';g.fillText('$'+lc.toLocaleString('en-US',{maximumFractionDigits:0}),W-145,top+26);
+  if(K){g.font='700 15px Inter,sans-serif';g.fillText((lc>=K?'+':'−')+'$'+Math.abs(lc-K).toFixed(0)+(lc>=K?' above':' below'),W-145,top+54)}}
+
  const isPip=()=>document.pictureInPictureElement===vd||vd.webkitPresentationMode==='picture-in-picture';
  const start=()=>{if(!vd.srcObject){pipDraw();vd.srcObject=cv.captureStream(10)}if(!tm)tm=setInterval(pipDraw,1000);$('pipWrap').hidden=false;return vd.play()};
  const off=()=>{btn.textContent='⧉ Pop out'};
