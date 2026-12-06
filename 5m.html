@@ -992,7 +992,7 @@ function tab(tv){$('tvBox').hidden=!tv;$('rcBox').hidden=tv;$('tabTV').className
 $('tabTV').onclick=()=>tab(true);$('tabRC').onclick=()=>tab(false);setTimeout(()=>tab(localStorage.getItem('chartTab2')!=='rc'),0);
 // Call log: first Up/Down call each round, with the End prediction certainty; settled from Polymarket US (BRTI) after the round.
 // Two logs: graded setup calls, and one End prediction per round (taken a third of the way in; predict_minute.py: calibrated at every minute).
-const PAGEV=102;
+const PAGEV=103;
 const LOGS={cl:{key:'btccalls5',title:'Graded calls log',sub:'every B or C call this page makes, settled from Polymarket US',file:'btc-calls-log.json',what:'calls'},
   ep:{key:'btcpreds5',title:'End prediction log',sub:'up to two End predictions per round, each graded on its own: the first time it is over 80% sure before 12/15 of the round (riskier), and the one at 12/15',file:'btc-end-predictions.json',what:'predictions'},
   sl:{key:'btcscalps5',title:'Scalp log',sub:'quick trades, separate from calls: a win only if the sell price is reached in time',file:'btc-scalps.json',what:'scalps'}};
@@ -1138,7 +1138,7 @@ function dashTick(){lvDraw();tbShow();epShow();if(!document.hidden)loCalc();obTi
   if(h){tx=h.side.toUpperCase();sub=h.sell?'SELL NOW':h.fresh?'BUY NOW':'HOLDING';col=h.sell?'var(--yel)':h.side==='Up'?UP:DN}
   else if(c&&c.grade==='L'){tx=c.side.toUpperCase();sub='LEAN · unproven';col=LEANC}
   else if(c&&c.grade!=='C'){tx=c.side.toUpperCase();sub='GRADE '+c.grade+' CALL';col=c.side==='Up'?UP:DN}
-  else if(c){sub='only a weak C setup'}else if(L.mixed||(L.cf&&L.cf.up>=2&&L.cf.dn>=2)){sub='signals mixed'}
+  else if(c){tx=c.side.toUpperCase();sub='C GRADE · weak';col='var(--mute)'}else if(L.mixed||(L.cf&&L.cf.up>=2&&L.cf.dn>=2)){sub='signals mixed'}
   $('ringTx').textContent=tx;$('ringTx').style.color=col;$('ringSub').textContent=sub;r.style.borderColor=col;r.style.boxShadow=col.startsWith('var(--mute')?'':`0 0 24px ${col}`;
   // reversal monitor: active setups by the side they bet
   for(const [sd,id] of [['U','revUp'],['D','revDn']]){const a=(L.act||[]).filter(n=>GR[n]&&GR[n][0]===sd).sort((x,y)=>(GR[x][6]<GR[y][6]?-1:1));
@@ -1247,9 +1247,9 @@ function banner0(){const a=$('act'),h=L.hold,c=L.call,c2=x=>Math.round(x*100)+'�
       (h.fairS<0.5?`It's losing: I'll say SELL NOW if its chance drops under 10%${h.clAt?` or if you can still sell at ${pc(h.clAt)} or more`:''}. `:'')+'Holding to the end did best in the backtest.')}
   const sd=log.find(x=>x.start===L.start&&x.sold!=null);if(sd)return put('var(--card)','',`SOLD ${sd.side.toUpperCase()} at ${Math.round(sd.sold*100)}¢`,null,'Done for this round, wait for the next one.');
   {const nz=newsRound();if(nz)return put('#e8e2cf','#000','SKIP',[['Event',newsTxt(nz)]],'Big US releases move BTC hard in either direction. All graded calls are off for this round (the Binance strip is a separate test).')}
-  const cHid=c&&c.grade==='C'&&!/\(Binance\)/.test(c.name)&&true;
+  const cHid=false; // v103: C calls shown again, greyed and labelled C GRADE
   if(cHid)return put('var(--card)','','SKIP',null,'No B setup right now, so no tested chance to gain this round. Weaker (C) setups are still logged for testing.');
-  if(c&&c.grade==='C'){const nw=askOf(c.side);return put('#c9c9c9','#333',`BUY ${c.side.toUpperCase()} · C`,[['Buy at',rg(c.name)],...(nw&&nw>0.05?[['Wait for dip · C',`${pc(nw-0.03)} for 2 min, else buy (lost in tests)`]]:[]),...(nw&&nw<=0.73&&t35(nw,Date.now()/1e3)!=null?[[`Sell at +35% · ${gr35(t35(nw,Date.now()/1e3))}`,`${pc(Math.min(0.99,nw*1.35))} · reached ${t35(nw,Date.now()/1e3)}% of the time from here (holding paid more in tests)`]]:[]),SELLR,CUTR,['Setup',c.name]],
+  if(c&&c.grade==='C'){const nw=askOf(c.side);return put('#c9c9c9','#333',`C GRADE · ${c.side.toUpperCase()} (weak, untested edge)`,[['Buy at',rg(c.name)],...(nw&&nw>0.05?[['Wait for dip · C',`${pc(nw-0.03)} for 2 min, else buy (lost in tests)`]]:[]),...(nw&&nw<=0.73&&t35(nw,Date.now()/1e3)!=null?[[`Sell at +35% · ${gr35(t35(nw,Date.now()/1e3))}`,`${pc(Math.min(0.99,nw*1.35))} · reached ${t35(nw,Date.now()/1e3)}% of the time from here (holding paid more in tests)`]]:[]),SELLR,CUTR,['Setup',c.name]],
     `${c.late?`Late (minute ${c.late}). `:''}${c.ret>0?'+':''}${c.ret}% per $ on ${c.n} past bets. ${/\(Binance\)/.test(c.name)?'From a 30-day backtest of 15-minute rounds, not proven live yet. 1 share max.':'C setups lost money or had too few bets on 5-minute rounds. 1 share max, tap Log if you take it.'}`)}
   if(c&&c.grade==='L'){const nw=askOf(c.side);return put(LEANC,'#000',`LEAN ${c.side.toUpperCase()}`,[['Buy at',rg(c.name)+(nw?` (now ${pc(nw)})`:'')],SELLR,CUTR,['Setup',c.name]],
     'Unproven: a near-miss that came close to B. About break-even in the past (roughly 8 a day on 15-min). Watch it or 1 share at most. Your live log decides if it becomes BUY or gets dropped.')}
