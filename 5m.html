@@ -107,6 +107,7 @@ function thApply(){const r=document.documentElement.style;for(const k of ['bg','
   <div class="tile"><small>Time remaining</small><b id="dMn" style="color:var(--yel)">–</b></div>
   <div class="tile"><small>Est. settlement (last 60 s average)</small><b id="dEst">–</b></div>
 </div>
+<div class="tiles" id="stStrip"><div class="tile"><small>Last 24 hours · calls + End predictions</small><b id="st24">–</b><span class="note" id="st24s" style="font-size:11px">no settled ones yet</span></div><div class="tile"><small>Current streak</small><b id="stSk">–</b><span id="stDots" style="font-size:12px;letter-spacing:1px"></span></div><div class="tile"><small>Best hour to trade (ET, your logs)</small><b id="stBh">–</b><span class="note" id="stBhs" style="font-size:11px">needs 5+ settled in an hour</span></div><div class="tile"><small>Buyers vs sellers · 30 s <span class="info0">INFO ONLY</span></small><b id="ofTx">–</b><div style="height:6px;border-radius:3px;background:var(--dn,#ef4444);margin:4px 0"><div id="ofBar" style="height:6px;border-radius:3px;width:50%;background:var(--up,#22c55e)"></div></div><span class="note" id="ofSub" style="font-size:11px">Coinbase trades · tested C, not a signal</span></div></div>
 <p class="note" id="err" role="status" style="margin:4px 0"></p>
 <div class="dgrid">
 <div><div class="card"><h3>Bitcoin chart<small>1-minute candles, live ticks</small></h3>
@@ -302,11 +303,12 @@ const L={px:null,cl:null,clHist:[],tgPM:null,tgAPI:null,cbOpen:null,up:null,sig:
 const errs={};
 const setErr=(k,m)=>{if(m)errs[k]=m;else delete errs[k];$('err').textContent=Object.values(errs).join(' ')};
 
-L.ticks=[];L.wsAt=0;
+L.ticks=[];L.wsAt=0;const FL=[]; // v105 [ms, usd, taker buy?] last 2 min of Coinbase trades
+const ofPct=sec=>{const t0=Date.now()-sec*1e3;let b=0,v=0;for(let i=FL.length-1;i>=0&&FL[i][0]>=t0;i--){v+=FL[i][1];if(FL[i][2])b+=FL[i][1]}return v?[b/v,v]:null};
 function ws(){ // Coinbase live ticker; polling below covers us if it drops
   let w;try{w=new WebSocket('wss://ws-feed.exchange.coinbase.com')}catch(e){return}
-  w.onopen=()=>w.send(JSON.stringify({type:'subscribe',product_ids:['BTC-USD'],channels:['ticker']}));
-  w.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='ticker'&&+m.price>0){L.px=+m.price;L.wsAt=Date.now();setErr('px')}};
+  w.onopen=()=>w.send(JSON.stringify({type:'subscribe',product_ids:['BTC-USD'],channels:['ticker','matches']}));
+  w.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='match'&&+m.size>0){FL.push([Date.now(),+m.size*+m.price,m.side==='sell']);return}if(m.type==='ticker'&&+m.price>0){L.px=+m.price;L.wsAt=Date.now();setErr('px')}};
   w.onclose=()=>setTimeout(ws,3000)}
 ws();
 function wsCL(){let w;try{w=new WebSocket('wss://ws-live-data.polymarket.com')}catch(e){return}
@@ -992,7 +994,7 @@ function tab(tv){$('tvBox').hidden=!tv;$('rcBox').hidden=tv;$('tabTV').className
 $('tabTV').onclick=()=>tab(true);$('tabRC').onclick=()=>tab(false);setTimeout(()=>tab(localStorage.getItem('chartTab2')!=='rc'),0);
 // Call log: first Up/Down call each round, with the End prediction certainty; settled from Polymarket US (BRTI) after the round.
 // Two logs: graded setup calls, and one End prediction per round (taken a third of the way in; predict_minute.py: calibrated at every minute).
-const PAGEV=104;
+const PAGEV=105;
 const LOGS={cl:{key:'btccalls5',title:'Graded calls log',sub:'every B or C call this page makes, settled from Polymarket US',file:'btc-calls-log.json',what:'calls'},
   ep:{key:'btcpreds5',title:'End prediction log',sub:'up to two End predictions per round, each graded on its own: the first time it is over 80% sure before 12/15 of the round (riskier), and the one at 12/15',file:'btc-end-predictions.json',what:'predictions'},
   sl:{key:'btcscalps5',title:'Scalp log',sub:'quick trades, separate from calls: a win only if the sell price is reached in time',file:'btc-scalps.json',what:'scalps'}};
@@ -1018,8 +1020,19 @@ setInterval(async()=>{try{const m=await navigator.storage.estimate();if(m.quota&
 const mv20=r=>{const u=r.u20!=null?`<span style="color:${UP}">+20¢ in ${r.u20}m</span>`:'',d=r.d20!=null?`<span style="color:${DN}">−20¢ in ${r.d20}m</span>`:'';return (r.u20!=null&&r.d20!=null&&r.d20<r.u20?[d,u]:[u,d]).filter(Boolean).join('<br>')||(r.ask>0.8&&r.d20==null?'<span style="color:var(--mute)">no room</span>':'–')};
 const clPL=r=>r.win==null||!r.ask?0:(r.win===r.side?1:0)-r.ask-0.07*r.ask*(1-r.ask); // 1 share, held to the end, fee in
 const dwTxt=A=>{const e=A.filter(r=>r.v>=101&&r.ask<=0.73&&r.win!=null),sp=e.reduce((a,r)=>{if(r.s35==null)return a+clPL(r);const x=Math.min(0.99,r.ask*1.35);return a+x-r.ask-0.07*r.ask*(1-r.ask)-0.07*x*(1-x)},0),hp=e.reduce((a,r)=>a+clPL(r),0),t=e.length?`<br>Sell at +35%: reached ${e.filter(r=>r.s35!=null).length} of ${e.length} times · selling there $${sp.toFixed(2)} vs holding $${hp.toFixed(2)}`:'';const d=A.filter(r=>r.dw!=null&&r.win!=null);if(!d.length)return t;const pl=d.reduce((a,r)=>a+clPL({...r,ask:r.dw}),0),bn=d.reduce((a,r)=>a+clPL(r),0),f=d.filter(r=>r.dwf).length;return t+`<br>Wait for dip (C, 3¢ lower within 2 min, else buy): dip came ${f} of ${d.length} times · waiting $${pl.toFixed(2)} vs buying now $${bn.toFixed(2)}`};
+function stDraw(){const now=Date.now()/1e3,all=[...LOGS.cl.a,...LOGS.ep.a].filter(r=>r.win==='Up'||r.win==='Down').sort((a,b)=>(a.t||a.s)-(b.t||b.s)),ok=r=>r.win===r.side;
+  const d=all.filter(r=>r.s>=now-86400),k=d.filter(ok).length;$('st24').textContent=d.length?Math.round(k/d.length*100)+'%':'–';$('st24s').textContent=d.length?`${k} of ${d.length} right`:'no settled ones yet';
+  if(all.length){const w=ok(all[all.length-1]);let n=0;for(let i=all.length-1;i>=0&&ok(all[i])===w;i--)n++;$('stSk').textContent=`${n} ${w?'win':'loss'}${n>1?(w?'s':'es'):''}`;$('stSk').style.color=w?UP:DN;
+    $('stDots').innerHTML='Last 10: '+all.slice(-10).map(r=>`<span style="color:${ok(r)?UP:DN}">■</span>`).join('')}
+  const H={};for(const r of all){const h=+new Date(r.s*1e3).toLocaleString('en-US',{timeZone:'America/New_York',hour:'numeric',hour12:false})%24;(H[h]=H[h]||[0,0])[1]++;if(ok(r))H[h][0]++}
+  let bh=null;for(const h in H){const [w,n]=H[h];if(n>=5&&(!bh||w/n>bh[1]/bh[2]||(w/n===bh[1]/bh[2]&&n>bh[2])))bh=[+h,w,n]}const f=h=>((h+11)%12+1)+(h<12?'am':'pm');
+  $('stBh').textContent=bh?`${f(bh[0])}–${f((bh[0]+1)%24)}`:'–';$('stBhs').textContent=bh?`${Math.round(bh[1]/bh[2]*100)}% right over ${bh[2]} (small sample)`:'needs 5+ settled in an hour';
+  while(FL.length&&FL[0][0]<Date.now()-120e3)FL.shift();const o=ofPct(30),o10=ofPct(10),o2=ofPct(120),pc_=x=>x?(x[0]>=0.5?Math.round(x[0]*100)+'% buyers':Math.round((1-x[0])*100)+'% sellers'):'–',usd=x=>x?'$'+(x[1]>=1e6?(x[1]/1e6).toFixed(2)+'M':Math.round(x[1]/1e3)+'K'):'';
+  $('ofTx').textContent=o?(o[0]>=0.5?`${Math.round(o[0]*100)}% buyers`:`${Math.round((1-o[0])*100)}% sellers`):'–';$('ofTx').style.color=o?(o[0]>=0.5?UP:DN):'';$('ofBar').style.width=(o?o[0]*100:50)+'%';
+  $('ofSub').textContent=o?`${usd(o)} traded · 10 s: ${pc_(o10)} · 2 min: ${pc_(o2)} · tested C, not a signal`:'Coinbase trades · tested C, not a signal'}
+setInterval(stDraw,2000);
 function logEntry(side,extra){const now=Date.now()/1e3,p=endPred(),ask=side==='Up'?L.up:(L.upBid?1-L.upBid:null),mk=L.up&&L.upBid?(L.up+L.upBid)/2:null;
-  return ask>=0.02?{s:L.start,t:Math.round(now),min:Math.floor((now-L.start)/60)+1,side,ask:+ask.toFixed(3),cert:p==null?null:+((side==='Up'?p:1-p)*100).toFixed(1),mkt:mk==null?null:+((side==='Up'?mk:1-mk)*100).toFixed(1),act:(L.act||[]).slice(0,16),v:PAGEV,epg:(()=>{if(p==null)return null;const up=p>=0.5,g=epGrade(up,up?p:1-p,mk,now-L.start);return g?g[0]:null})(),g35:ask<=0.73&&t35(ask,now)!=null?gr35(t35(ask,now)):null,...extra}:null}
+  return ask>=0.02?{s:L.start,t:Math.round(now),min:Math.floor((now-L.start)/60)+1,side,ask:+ask.toFixed(3),cert:p==null?null:+((side==='Up'?p:1-p)*100).toFixed(1),mkt:mk==null?null:+((side==='Up'?mk:1-mk)*100).toFixed(1),act:(L.act||[]).slice(0,16),v:PAGEV,epg:(()=>{if(p==null)return null;const up=p>=0.5,g=epGrade(up,up?p:1-p,mk,now-L.start);return g?g[0]:null})(),g35:ask<=0.73&&t35(ask,now)!=null?gr35(t35(ask,now)):null,of30:(o=>o?+(o[0]*100).toFixed(1):null)(ofPct(30)),...extra}:null}
 function clTick(){const c=L.call,now=Date.now()/1e3,CL=LOGS.cl.a,EL=LOGS.ep.a,el=now-L.start;
   if(L.start&&L.lastR!==L.start){if(L.lastR&&L.seenFrom!=null&&L.seenFrom<450&&!CL.some(r=>r.s===L.lastR)&&!WAITS.includes(L.lastR)){WAITS.push(L.lastR);try{localStorage.setItem('btcwaits5',JSON.stringify(WAITS))}catch(e){}logDraw('cl')}
     L.lastR=L.start;L.seenFrom=el}
