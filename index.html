@@ -989,7 +989,7 @@ function tab(tv){$('tvBox').hidden=!tv;$('rcBox').hidden=tv;$('tabTV').className
 $('tabTV').onclick=()=>tab(true);$('tabRC').onclick=()=>tab(false);setTimeout(()=>tab(localStorage.getItem('chartTab2')!=='rc'),0);
 // Call log: first Up/Down call each round, with the End prediction certainty; settled from Polymarket US (BRTI) after the round.
 // Two logs: graded setup calls, and one End prediction per round (taken a third of the way in; predict_minute.py: calibrated at every minute).
-const PAGEV=101;
+const PAGEV=102;
 const LOGS={cl:{key:'btccalls',title:'Graded calls log',sub:'every B or C call this page makes, settled from Polymarket US',file:'btc-calls-log.json',what:'calls'},
   ep:{key:'btcpreds',title:'End prediction log',sub:'up to two End predictions per round, each graded on its own: the first time it is over 80% sure before 12/15 of the round (riskier), and the one at 12/15',file:'btc-end-predictions.json',what:'predictions'},
   sl:{key:'btcscalps',title:'Scalp log',sub:'quick trades, separate from calls: a win only if the sell price is reached in time',file:'btc-scalps.json',what:'scalps'}};
@@ -1016,7 +1016,7 @@ const mv20=r=>{const u=r.u20!=null?`<span style="color:${UP}">+20¢ in ${r.u20}m
 const clPL=r=>r.win==null||!r.ask?0:(r.win===r.side?1:0)-r.ask-0.07*r.ask*(1-r.ask); // 1 share, held to the end, fee in
 const dwTxt=A=>{const e=A.filter(r=>r.v>=101&&r.ask<=0.73&&r.win!=null),sp=e.reduce((a,r)=>{if(r.s35==null)return a+clPL(r);const x=Math.min(0.99,r.ask*1.35);return a+x-r.ask-0.07*r.ask*(1-r.ask)-0.07*x*(1-x)},0),hp=e.reduce((a,r)=>a+clPL(r),0),t=e.length?`<br>Sell at +35%: reached ${e.filter(r=>r.s35!=null).length} of ${e.length} times · selling there $${sp.toFixed(2)} vs holding $${hp.toFixed(2)}`:'';const d=A.filter(r=>r.dw!=null&&r.win!=null);if(!d.length)return t;const pl=d.reduce((a,r)=>a+clPL({...r,ask:r.dw}),0),bn=d.reduce((a,r)=>a+clPL(r),0),f=d.filter(r=>r.dwf).length;return t+`<br>Wait for dip (C, 3¢ lower within 2 min, else buy): dip came ${f} of ${d.length} times · waiting $${pl.toFixed(2)} vs buying now $${bn.toFixed(2)}`};
 function logEntry(side,extra){const now=Date.now()/1e3,p=endPred(),ask=side==='Up'?L.up:(L.upBid?1-L.upBid:null),mk=L.up&&L.upBid?(L.up+L.upBid)/2:null;
-  return ask>=0.02?{s:L.start,t:Math.round(now),min:Math.floor((now-L.start)/60)+1,side,ask:+ask.toFixed(3),cert:p==null?null:+((side==='Up'?p:1-p)*100).toFixed(1),mkt:mk==null?null:+((side==='Up'?mk:1-mk)*100).toFixed(1),act:(L.act||[]).slice(0,16),v:PAGEV,...extra}:null}
+  return ask>=0.02?{s:L.start,t:Math.round(now),min:Math.floor((now-L.start)/60)+1,side,ask:+ask.toFixed(3),cert:p==null?null:+((side==='Up'?p:1-p)*100).toFixed(1),mkt:mk==null?null:+((side==='Up'?mk:1-mk)*100).toFixed(1),act:(L.act||[]).slice(0,16),v:PAGEV,epg:(()=>{if(p==null)return null;const up=p>=0.5,g=epGrade(up,up?p:1-p,mk,now-L.start);return g?g[0]:null})(),g35:ask<=0.73&&t35(ask,now)!=null?gr35(t35(ask,now)):null,...extra}:null}
 function clTick(){const c=L.call,now=Date.now()/1e3,CL=LOGS.cl.a,EL=LOGS.ep.a,el=now-L.start;
   if(L.start&&L.lastR!==L.start){if(L.lastR&&L.seenFrom!=null&&L.seenFrom<450&&!CL.some(r=>r.s===L.lastR)&&!WAITS.includes(L.lastR)){WAITS.push(L.lastR);try{localStorage.setItem('btcwaits',JSON.stringify(WAITS))}catch(e){}logDraw('cl')}
     L.lastR=L.start;L.seenFrom=el}
