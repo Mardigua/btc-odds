@@ -35,7 +35,9 @@ html.lk body>*:not(#lock){display:none!important}#lock{display:none}html.lk #loc
 </div>
 <script>
 const $=id=>document.getElementById(id),GAMMA='https://gamma-api.polymarket.com',DATA='https://data-api.polymarket.com';
-let W;try{W=JSON.parse(localStorage.getItem('btcParlay'))}catch(e){}if(!Array.isArray(W)||!W.length)W=[{h:'dbvega'},{h:'angelreese'}];
+let W;try{W=JSON.parse(localStorage.getItem('btcParlay'))}catch(e){}if(!Array.isArray(W))W=[];
+// the first defaults matched same-named Polymarket.com accounts, not Martino's Polymarket US people (whose positions are hidden): drop them
+if(!localStorage.getItem('btcParlayV2')){W=W.filter(a=>!/^(dbvega|angelreese)$/i.test(a.h||''));localStorage.setItem('btcParlayV2','1')}
 const save=()=>localStorage.setItem('btcParlay',JSON.stringify(W)),A={},esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let seen=+localStorage.getItem('btcParlaySeen')||0;
 async function getJ(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
@@ -55,7 +57,7 @@ function beep(){try{const c=new AudioContext(),o=c.createOscillator(),g=c.create
 const who=w=>{const a=W.find(a=>a.w===w);return a?'@'+a.h:w.slice(0,8)},act=t=>t.type==='TRADE'?(t.side||'TRADE'):t.type,
   line=t=>`${who(t.w)} ${act(t)} ${t.outcome||''} ${t.price!=null?Math.round(t.price*100)+'¢':''} · ${t.title||''}`.replace(/\s+/g,' ');
 function drawFeed(){const all=Object.entries(A).flatMap(([w,l])=>l.map(t=>({...t,w}))).sort((x,y)=>y.timestamp-x.timestamp).slice(0,80),f=$('feed');
-  if(!all.length){f.innerHTML=`<tr><td colspan="7" class="note">${W.some(a=>a.w)?'No recent activity found.':'Waiting for accounts…'}</td></tr>`;return}
+  if(!all.length){f.innerHTML=`<tr><td colspan="7" class="note">${W.some(a=>a.w)?'No recent activity found.':'Not following anyone yet. Add a public Polymarket.com account above.'}</td></tr>`;return}
   f.innerHTML=all.map(t=>{const c=t.side==='BUY'?'var(--up)':t.side==='SELL'?'var(--dn)':'var(--yel)',d=new Date(t.timestamp*1e3),url=t.eventSlug?`https://polymarket.com/event/${t.eventSlug}`:t.slug?`https://polymarket.com/market/${t.slug}`:'';
     return `<tr class="${t._new?'new':''}"><td>${d.toLocaleDateString([],{month:'short',day:'numeric'})} ${d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</td><td>${esc(who(t.w))}</td>
     <td style="color:${c};font-weight:800">${esc(act(t))}${t.outcome?` ${esc(t.outcome)}`:''}</td><td>${url?`<a href="${url}" target="_blank" rel="noopener">${esc(t.title||t.slug)}</a>`:esc(t.title||'')}</td>
