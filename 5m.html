@@ -145,7 +145,7 @@ function thApply(){const r=document.documentElement.style;for(const k of ['bg','
   <div id="bnBox" class="sub"><div id="bnMsg" style="padding:8px 10px;border-radius:8px;border:1px solid var(--rule);font:900 18px/1.25 Inter,sans-serif;text-align:center;background:#2e3036;color:#c9cbd1">Binance: connecting…</div>
   <label class="note" style="display:block;text-align:center;font-size:11px;margin-top:2px"><input type="checkbox" id="bnBeep" autocomplete="off" style="width:14px;height:14px;min-height:0;padding:0;margin:0 4px 0 0;vertical-align:middle"> Beep when the Binance call fires</label></div>
     <div class="sub"><div class="lab">HOW THIS ROUND ENDS · END PREDICTION</div>
-  <div id="ep" style="text-align:center;margin:0"><b id="epTx" style="font:900 30px/1.05 Inter,sans-serif;letter-spacing:-.01em">–</b><div style="height:8px;border-radius:4px;background:var(--rule);margin:6px 0"><div id="epBar" style="height:8px;border-radius:4px;width:50%;background:var(--mute)"></div></div><div id="epLog" style="margin:6px 0;padding:6px 8px;border:1px dashed var(--rule);border-radius:8px;font:700 13px/1.35 Inter,sans-serif"></div><div id="epMk" style="font-size:14px;font-weight:700"></div><small id="epSub" class="note" style="display:block;font-size:11px;line-height:1.35"></small></div></div>
+  <div id="ep" style="text-align:center;margin:0"><b id="epTx" style="font:900 30px/1.05 Inter,sans-serif;letter-spacing:-.01em">–</b><span id="epGr"></span><div style="height:8px;border-radius:4px;background:var(--rule);margin:6px 0"><div id="epBar" style="height:8px;border-radius:4px;width:50%;background:var(--mute)"></div></div><div id="epLog" style="margin:6px 0;padding:6px 8px;border:1px dashed var(--rule);border-radius:8px;font:700 13px/1.35 Inter,sans-serif"></div><div id="epMk" style="font-size:14px;font-weight:700"></div><small id="epSub" class="note" style="display:block;font-size:11px;line-height:1.35"></small></div></div>
   <div class="sub"><div class="lab">TREND · 15M / 1H / 4H CANDLES · INFO ONLY</div><div id="trendBox" style="font-size:13px">Waiting for candles…</div></div>
   <div class="sub" id="scBox" style="display:none"><div class="lab">SCALP · QUICK TRADE, NOT A CALL · OWN LOG</div><div class="note" id="scWhat" style="font-size:11px;margin:0 0 4px;text-align:center"></div>
   <div id="scalp" style="font-size:13px;color:#c9cbd1">Watching…</div></div>
@@ -953,12 +953,18 @@ function endPred(){const [S]=pxNow(),[K]=tgNow(),R=5*60,m=L.start?(L.start+R-Dat
   for(const n of act){const g=GR[n];if(!g||/^Math|\(book\)|^Value gap/.test(n))continue;const sd=g[0]==='U'?1:-1;if(EP.B.includes(n))sb+=sd;else sc+=sd}
   const w=EP.w,x=w.bias+w.z*z+w.setB*sb+w.setC*sc+w.tr15*cp(Math.log(cl(0)/cl(15))/(L.sig*q))+w.tr60*cp(Math.log(cl(0)/cl(60))/(L.sig*Math.sqrt(60)));
   return 1/(1+Math.exp(-x))}
+// v97 End prediction grades (Martino's rules from the Dec 6 live log, 78 guesses, NOT past-tested; 15m only): first 3 min C; 90%+ B 'not worth it'; 70-90% B+; under 58% B-; else B; Up +1 step; Up and surer than Polymarket A.
+function epGrade(up,pp,mk,eel){if(LATE!==4)return null;if(eel<300/5)return['C',''];if(up&&mk&&p2(up,mk,pp))return['A',''];
+  let g=pp>=0.9?'B':pp>=0.7?'B+':pp<0.58?'B-':'B';if(up)g=g==='B-'?'B':'B+';return[g,pp>=0.9?"Not worth it (unless you're greedy)":'']}
+const p2=(up,mk,pp)=>pp>(up?mk:1-mk);
+function epGrShow(g){const e=$('epGr');if(!g){e.innerHTML='';return}const c=g[0]==='A'?'#22c55e':g[0]==='C'?'var(--mute)':'#4fb7bd';
+  e.innerHTML=`<span style="display:inline-block;margin-left:8px;padding:1px 8px;border:1px solid ${c};border-radius:6px;color:${c};font:800 16px/1.4 Inter,sans-serif;vertical-align:middle">${g[0]}</span>`+(g[1]?`<div style="font:600 11px/1.3 Inter,sans-serif;color:#f0a500">${g[1]}</div>`:'')}
 function epShow(){const p=endPred(),mk=L.up&&L.upBid?(L.up+L.upBid)/2:L.up||null;epLogShow(p);
-  if(p==null){$('epTx').textContent='–';$('epMk').textContent='';$('epSub').textContent='Waiting for BTC price, price to beat and volatility.';return}
+  if(p==null){epGrShow(null);$('epTx').textContent='–';$('epMk').textContent='';$('epSub').textContent='Waiting for BTC price, price to beat and volatility.';return}
   const up=p>=0.5,pp=up?p:1-p,b=EP.cal.find(r=>pp>=r[0]&&pp<r[1])||EP.cal[EP.cal.length-1],eel=Date.now()/1e3-L.start;
-  if(eel<EPCUT&&pp<=0.8){$('epTx').textContent='NO GUESS YET';$('epTx').style.color='var(--mute)';$('epBar').style.width='0%';$('epMk').textContent='';
+  if(eel<EPCUT&&pp<=0.8){epGrShow(eel<300/5?['C','']:null);$('epTx').textContent='NO GUESS YET';$('epTx').style.color='var(--mute)';$('epBar').style.width='0%';$('epMk').textContent='';
     $('epSub').textContent=`No End prediction until ${mm(EPCUT)} into the round (in ${mm(EPCUT-eel)}), unless it gets over 80% sure before then. Scalps are separate and can still show.`;return}
-  $('epTx').textContent=(up?'UP ':'DOWN ')+(pp*100).toFixed(1)+'%';$('epTx').style.color=up?UP:DN;$('epBar').style.width=(pp*100)+'%';$('epBar').style.background=up?UP:DN;
+  epGrShow(epGrade(up,pp,mk,eel));$('epTx').textContent=(up?'UP ':'DOWN ')+(pp*100).toFixed(1)+'%';$('epTx').style.color=up?UP:DN;$('epBar').style.width=(pp*100)+'%';$('epBar').style.background=up?UP:DN;
   let t='';if(mk){const ms=mk>=0.5,mp=Math.round((ms?mk:1-mk)*100);t=`Polymarket says ${ms?'UP':'DOWN'} ${mp}%`+(ms===up?(Math.abs(p-mk)<0.05?' · agrees':` · we're ${Math.abs(Math.round((p-mk)*100))} points ${(p-mk>0)===up?'more':'less'} sure`):' · DISAGREES')}
   $('epMk').textContent=t;$('epMk').style.color=mk&&(mk>=0.5)!==up?'#f0a500':'';
   $('epSub').textContent=`For this round only. Our guess from every indicator (price vs price to beat, time left, graded setups, trends). Tested on ${EP.n.toLocaleString()} Polymarket US rounds: when it said ${Math.round(b[0]*100)}–${Math.round(b[1]*100)}% it was right ${b[3]}% of the time. But when it disagreed with the Polymarket price, Polymarket was right ${EP.dis[1]}% of the time, so a disagreement is a warning, not a bet. 1 share max.`}
@@ -983,7 +989,7 @@ function tab(tv){$('tvBox').hidden=!tv;$('rcBox').hidden=tv;$('tabTV').className
 $('tabTV').onclick=()=>tab(true);$('tabRC').onclick=()=>tab(false);setTimeout(()=>tab(localStorage.getItem('chartTab2')!=='rc'),0);
 // Call log: first Up/Down call each round, with the End prediction certainty; settled from Polymarket US (BRTI) after the round.
 // Two logs: graded setup calls, and one End prediction per round (taken a third of the way in; predict_minute.py: calibrated at every minute).
-const PAGEV=96;
+const PAGEV=97;
 const LOGS={cl:{key:'btccalls5',title:'Graded calls log',sub:'every B or C call this page makes, settled from Polymarket US',file:'btc-calls-log.json',what:'calls'},
   ep:{key:'btcpreds5',title:'End prediction log',sub:'up to two End predictions per round, each graded on its own: the first time it is over 80% sure before 12/15 of the round (riskier), and the one at 12/15',file:'btc-end-predictions.json',what:'predictions'},
   sl:{key:'btcscalps5',title:'Scalp log',sub:'quick trades, separate from calls: a win only if the sell price is reached in time',file:'btc-scalps.json',what:'scalps'}};
